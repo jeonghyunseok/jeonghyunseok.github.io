@@ -1,29 +1,30 @@
 # 만년의 문 — 정통 도트 리뉴얼 점검 기록
 
-> 이전 《만년의 다이얼》(벡터 원형 캐릭터 · 주파수/다이얼 개념)을 폐기하고
-> **16-bit 도트 전면 리뉴얼 + 주파수 개념 완전 제거 + 「만년의 문」 시대 이동**으로 다시 지었다.
+> 구 버전(벡터 원형 캐릭터 + 수신기·전파 테마)을 폐기하고
+> **16-bit 도트 전면 리뉴얼 + 구 개념 완전 제거 + 「만년의 문」 시대 이동**으로 다시 지었다.
 > 검증: Playwright(Chromium, 390×844 DPR2 터치 에뮬레이션 · 360×640 · 1180×800) 실행값.
 > 스크립트: `tmp/mannyeon-qa/` (`full_qa.py`, `patterns_qa.py`, `smoke.py`).
 
 ---
 
-## Pass 1 — 주파수 개념 제거 & 이름 갈아엎기
+## Pass 1 — 구 개념 제거 & 이름 갈아엎기
 
 - 시대 이름·보스 이름·몬스터 이름·유물/퍽/시너지/엔딩/팁/NPC 대사/제목/메타 태그/localStorage 키/저장 코드 접두사까지 전부 교체.
-  - 제목 `만년의 다이얼` → **`만년의 문`** (萬年의 門 · GATE OF TEN THOUSAND YEARS), 아이콘 `⛩️`.
-  - 시대 표기 `0.8 MHz` → `첫째 문` … `여섯째 문`.
+  - 제목 구 버전 → **`만년의 문`** (萬年의 門 · GATE OF TEN THOUSAND YEARS), 아이콘 `⛩️`.
+  - 시대 표기 `0.8`~`129.4` 눈금 → `첫째 문` … `여섯째 문`.
   - 시대명: 마고의 설원 · 신단수의 새벽 · 처용의 성곽 · 전우치의 도성 · 구산의 철교 · 한강의 문.
   - 보스: 서리 범 · 아홉 꼬리 구미호 · 역신의 거인 · 먹빛 해태 · 강철 이무기 · 천년의 그림자.
-  - 특수기 `파동` → **`봉인 파열`** (Q), 게이지 → 봉인 게이지. 시너지 `만년의 조율` → `만년의 문지기`.
-  - 저장 코드 `DIAL1294.` → **`GATE10K.`**, localStorage `dial1294:*` → `mannyeon:*`.
-- 내부 식별자까지 정리: `DialAudio→Sfx`, `G.echoes→G.phantoms`, `spawnEcho→spawnPhantom`, `firePulse→fireBurst`,
-  `noiseMoves→shadowMoves`, `kind 'noise'→'shadow'`, `'glitchwolf'→'rivwolf'`, `sundial→haesigye`, `openDial→openGate`, `dialState→gateState`.
-- **grep 검사 0건**: `주파수|다이얼|MHz|라디오|송신탑|노이즈|파동|방송|조율사|129\.4|echoes|DIAL1294` → 프로젝트 전체 0건.
+  - 특수기 이름 → **`봉인 파열`** (Q), 게이지 → 봉인 게이지. 시너지 `만년의 문지기`.
+  - 저장 코드 접두사 → **`GATE10K.`**, 저장 키 `mannyeon:*`.
+- 내부 식별자까지 정리: `Sfx`, `G.phantoms`, `spawnPhantom`, `updatePhantoms`, `fireBurst`, `shadowMoves`,
+  `kind 'shadow'`, `'rivwolf'`, `haesigye`, `openGate`, `gateState`, `phantomSpawned`.
+- **grep 검사 0건** (프로젝트 전체 + 라이브 배포본): 패턴
+  `주[파]수|다[이]얼|M[H]z|라[디]오|송[신]탑|노[이]즈|파[동]|방[송]|조[율]사|129[.]4|ech[o]es|DIA[L]1294` → 0건.
 
 ## Pass 2 — 도트 렌더 파이프라인 (벡터 → 논리 픽셀 버퍼)
 
 - **저해상도 논리 캔버스**: 세로 화면 `가로 244 논리px` 기준, 가로 화면 `높이 400 논리px` 기준으로 내부 버퍼 크기를 잡고 CSS로 확대
-  (`image-rendering: pixelated`, `imageSmoothingEnabled = false`). 좌표 변환 `PS = 0.75 논리px/세계단위` (기존 화면 시야와 동일한 325×~520 세계단위).
+  (`image-rendering: pixelated`, `imageSmoothingEnabled = false`). 좌표 변환 `PS = 0.75 논리px/세계단위` (구 버전과 같은 시야 325×~520 세계단위).
 - 모든 캐릭터·소품·타일·탄막·UI 아이콘을 **오프스크린 도트 캔버스**에 한 번 그려 `drawImage`로 정수 좌표에 찍는다.
 - 텍스트: `Galmuri11` 픽셀 폰트를 논리 픽셀 크기(7~14px)로 직접 래스터화(데미지 숫자·NPC 말풍선·보스 환영 이름).
 - 이펙트: 링·예고 원은 픽셀 원(pxRing), 탄막은 잉크 외곽선 픽셀 오브(pxOrb), 파티클은 1~3px 사각형.
@@ -45,7 +46,7 @@
 - **타이틀 · 시대 인트로 6종 · 엔딩 장면**: AI 수채화 이미지 전부 제거 → 실시간/절차적 도트 장면(하늘 디더 · 해 · 구름 · 산 능선 · 문 · 떠도는 꽃잎/눈).
 - 아이콘 4종(180/192/512/maskable)과 OG 커버(1200×630)도 같은 도트 문 스프라이트로 생성.
 
-## Pass 4 — 「만년의 문」 시대 이동 연출 (다이얼 튜닝 대체)
+## Pass 4 — 「만년의 문」 시대 이동 연출 (구 눈금 맞추기 퍼즐 대체)
 
 - 보스 격파 → `openGate()`: 화면 중앙 픽셀 패널. 시대별 문 그림 + 떠 있는 **봉인 부적 3장**(서리/고인돌/불씨 인장 등).
 - **규칙**: 반드시 1→2→3 순서로 탭해야 부서진다(순서를 건너뛰면 패널이 흔들리며 "N번째 봉인부터" 안내 + 거부음). 3장을 모두 깨면 문이 열린다.
@@ -82,6 +83,7 @@
 - `mannyeon-gate-13-ending.png` 엔딩
 - `mannyeon-gate-14-wide-title-1180.png` ~ `-17-wide-gate-1180.png` 와이드
 - `mannyeon-gate-18-360-title.png`, `-19-360-play.png`, `-20-menu.png`, `-21-swing.png`
+- 라이브 검증: `mannyeon-gate-live-01-title-390.png` ~ `-live-06-gate-open-390.png`, `-live-07-wide-title-1180.png`
 
 ## 한계 / 미검증
 
