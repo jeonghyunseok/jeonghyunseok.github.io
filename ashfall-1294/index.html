@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1418">
+<meta name="description" content="기억을 지운 세계, 남은 주파수 하나. 무한 오픈월드 포스트 아포칼립스 픽셀 RPG 《재의 주파수》 — 6인 편대 · 진화 3단계 · 융합 · 129.4 MHz 공명 오버드라이브.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="재의 주파수">
+<meta name="application-name" content="재의 주파수">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="재의 주파수">
+<meta property="og:title" content="재의 주파수 — ASHFALL · 129.4 MHz">
+<meta property="og:description" content="기억을 지운 세계, 남은 주파수 하나. 무한 오픈월드 포스트 아포칼립스 픽셀 RPG. 6인 편대 · 진화 3단계 · 융합 · 129.4 MHz 공명 오버드라이브.">
+<meta property="og:url" content="https://jeonghyunseok.github.io/ashfall-1294/">
+<meta property="og:image" content="https://jeonghyunseok.github.io/ashfall-1294/assets/title-bg.webp">
+<meta property="og:image:width" content="900">
+<meta property="og:image:height" content="506">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="재의 주파수 — ASHFALL · 129.4 MHz">
+<meta name="twitter:description" content="기억을 지운 세계, 남은 주파수 하나. 무한 오픈월드 포스트 아포칼립스 픽셀 RPG.">
+<meta name="twitter:image" content="https://jeonghyunseok.github.io/ashfall-1294/assets/title-bg.webp">
+<title>재의 주파수</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- HUD (v5 compact top bar) -->
+  <div id="hud">
+    <div id="topbar">
+      <div id="hud-tl">
+        <div id="hp-row">
+          <div id="hearts"></div>
+          <span class="pill lv-pill"><b id="lead-lv">Lv.1</b></span>
+          <div id="stamina"><i></i><i></i><i></i></div>
+        </div>
+        <div id="wallet">
+          <span class="pill"><canvas id="ico-coin" class="pico"></canvas><b id="coin-num">0</b></span>
+          <span class="pill"><canvas id="ico-orb" class="pico"></canvas><b id="orb-num">5</b></span>
+          <span class="pill"><canvas id="ico-scrap" class="pico"></canvas><b id="scrap-num">0</b></span>
+          <span class="pill"><canvas id="ico-batt" class="pico"></canvas><b id="batt-num">0</b></span>
+        </div>
+      </div>
+      <div id="hud-tr">
+        <div id="zone-pill" class="pill"><canvas id="zone-ico" class="pico"></canvas><b id="zone-lv">Z1 · Lv.1~5</b><span class="zdot">·</span><b id="zone-dist">0m</b><span id="safe-tag" hidden><i class="safe-dot"></i>안전</span></div>
+        <div id="hud-tr-btns">
+          <div id="minimap-box" role="button" aria-label="지도"><canvas id="minimap" width="96" height="96"></canvas></div>
+          <button id="btn-menu" class="hud-btn menu-btn" aria-label="메뉴">메뉴<i id="menu-dot" class="notif-dot" hidden></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- environment event badge -->
+  <div id="env-badge" hidden><canvas id="env-cv" width="16" height="16"></canvas><b id="env-name"></b><span id="env-t"></span></div>
+
+  <!-- title -->
+  <div id="title">
+    <div id="title-inner">
+      <canvas id="title-emblem"></canvas>
+      <h1 id="title-logo">재의 주파수</h1>
+      <div id="title-sub">ASHFALL · 129.4 MHz</div>
+      <div id="title-tagline">기억을 지운 세계, 남은 주파수 하나</div>
+      <div id="title-hint">드래그로 이동 · 오른쪽 버튼으로 공격·구르기·포획·129.4 공명</div>
+      <div id="title-menu">
+        <button id="btn-continue" class="title-btn primary">이어하기</button>
+        <button id="btn-newgame" class="title-btn">새 게임</button>
+        <button id="btn-newgame-solo" class="title-btn primary">새 게임 시작</button>
+      </div>
+      <div id="title-saveinfo"></div>
+      <div id="title-pc-hint">PC : WASD/방향키 이동 · Space 공격 · Shift 구르기 · Q 포획 · G 129.4 공명 · P 편성 · M 지도</div>
+    </div>
+  </div>
+
+  <!-- infinite world map overlay -->
+  <div id="map-overlay" class="overlay" hidden>
+    <div id="map-frame">
+      <canvas id="worldmap" width="576" height="576"></canvas>
+      <button id="map-close" class="corner-close" aria-label="닫기"></button>
+      <div id="map-towns"></div>
+      <div id="map-tools">
+        <button id="map-home" class="map-btn wide"><canvas id="ico-home"></canvas><span>피난소</span></button>
+        <button id="map-story" class="map-btn" aria-label="연대기"><canvas id="ico-book2"></canvas></button>
+        <span id="map-coord">0, 0</span>
+        <button id="map-locate" class="map-btn" aria-label="현재 위치"><canvas id="ico-locate"></canvas></button>
+        <button id="map-zoom-out" class="map-btn" aria-label="축소"><canvas id="ico-minus"></canvas></button>
+        <button id="map-zoom-in" class="map-btn" aria-label="확대"><canvas id="ico-plus"></canvas></button>
+        <button id="map-reset" class="map-btn danger" aria-label="새로 시작"><canvas id="ico-reset"></canvas></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v5 menu hub drawer: 기지/파견 | 의뢰/수배 | 제작/장비 | 기록/설정 -->
+  <div id="menu-overlay" class="overlay" hidden>
+    <div id="menu-panel" class="v4-panel">
+      <div class="v4-head">
+        <canvas id="menu-head-ico" class="pico"></canvas>
+        <div class="v4-titles"><b>메뉴</b><span id="menu-sub">기지 · 의뢰 · 제작 · 기록</span></div>
+        <button id="menu-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="menu-tabs">
+        <button class="v4-tab on" data-mtab="base">기지/파견</button>
+        <button class="v4-tab" data-mtab="quest">의뢰/수배</button>
+        <button class="v4-tab" data-mtab="craft">제작/장비</button>
+        <button class="v4-tab" data-mtab="sys">기록/설정</button>
+      </div>
+      <div id="menu-body">
+        <div class="menu-pane" data-mpane="base">
+          <button class="menu-row" id="btn-base">
+            <canvas id="ico-base" class="pico"></canvas>
+            <span class="mr-t"><b>0호 피난소 · 기지</b><small id="menu-base-sub">시설 강화와 세력 관리</small></span>
+            <i id="base-dot" class="notif-dot" hidden></i><em>열기</em>
+          </button>
+          <button class="menu-row" id="btn-dispatch">
+            <canvas id="ico-dispatch" class="pico"></canvas>
+            <span class="mr-t"><b>동료 탐사대 파견</b><small id="menu-dispatch-sub">보관소의 친구를 보내 보상 받기</small></span>
+            <i id="dispatch-dot" class="notif-dot" hidden></i><em>열기</em>
+          </button>
+          <div class="menu-info" id="menu-base-info"></div>
+        </div>
+        <div class="menu-pane" data-mpane="quest" hidden>
+          <button class="menu-row" id="btn-bounty">
+            <canvas id="ico-bounty" class="pico"></canvas>
+            <span class="mr-t"><b>의뢰 게시판 <b id="bounty-num" class="mr-n">0</b></b><small id="menu-bounty-sub">거점 의뢰 3건</small></span>
+            <i id="bounty-dot" class="notif-dot" hidden></i><em>열기</em>
+          </button>
+          <button class="menu-row" id="btn-hunt">
+            <canvas id="ico-hunt" class="pico"></canvas>
+            <span class="mr-t"><b>지명수배 · 도전과제</b><small id="menu-hunt-sub">수배 보스 추적과 업적 보상</small></span>
+            <i id="hunt-dot" class="notif-dot" hidden></i><em>열기</em>
+          </button>
+          <div class="menu-info" id="menu-quest-info"></div>
+        </div>
+        <div class="menu-pane" data-mpane="craft" hidden>
+          <button class="menu-row" id="btn-kit">
+            <canvas id="ico-kit" class="pico"></canvas>
+            <span class="mr-t"><b>제작 · 장비 · 제련</b><small>현장 정비와 장비 제작, 강화</small></span><em>열기</em>
+          </button>
+          <div class="menu-info" id="menu-craft-info"></div>
+        </div>
+        <div class="menu-pane" data-mpane="sys" hidden>
+          <button class="menu-row" id="btn-story">
+            <canvas id="ico-book" class="pico"></canvas>
+            <span class="mr-t"><b>기록 · 연대기</b><small>연표 · 세력 · 인물 · 회수 테이프</small></span>
+            <i id="story-dot" class="notif-dot" hidden></i><em>열기</em>
+          </button>
+          <button class="menu-row" id="btn-party-dex">
+            <canvas id="ico-book2b" class="pico"></canvas>
+            <span class="mr-t"><b>도감 · 친구 보관소</b><small>발견한 잔향체 도감과 보관함</small></span><em>열기</em>
+          </button>
+          <button class="menu-row" id="btn-save-export">
+            <canvas id="ico-export" class="pico"></canvas>
+            <span class="mr-t"><b>저장 내보내기 (복사)</b><small>코드로 복사해 다른 기기로 이동 · 백업</small></span><em>복사</em>
+          </button>
+          <button class="menu-row" id="btn-save-import">
+            <canvas id="ico-import" class="pico"></canvas>
+            <span class="mr-t"><b>저장 불러오기</b><small>저장 코드를 붙여넣어 그대로 이어하기</small></span><em>붙여넣기</em>
+          </button>
+          <button class="menu-row" id="btn-sound">
+            <span class="mr-ico" id="sound-ico"></span>
+            <span class="mr-t"><b>소리</b><small id="menu-sound-sub">켜짐</small></span><em>전환</em>
+          </button>
+          <button class="menu-row danger" id="menu-newgame">
+            <canvas id="ico-reset2" class="pico"></canvas>
+            <span class="mr-t"><b>새 게임</b><small>모든 기록을 지우고 처음부터</small></span><em>초기화</em>
+          </button>
+          <div class="menu-info" id="menu-sys-info"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- party hub (v5): 출격(최대 6) | 보관소 | 진화 | 융합 -->
+  <div id="party-overlay" class="overlay" hidden>
+    <div id="party-panel">
+      <div id="party-head">
+        <canvas id="party-head-ico"></canvas>
+        <span id="party-title">편성</span>
+        <span id="party-count">0</span>
+        <button id="party-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="pv-synergy"></div>
+      <div id="party-tabs">
+        <button class="pt-tab on" data-ptab="active">출격<small>최대 6</small></button>
+        <button class="pt-tab" data-ptab="storage">보관소</button>
+        <button class="pt-tab" data-ptab="evo">진화<i id="evo-dot" class="notif-dot" hidden></i></button>
+        <button class="pt-tab" data-ptab="fusion">융합</button>
+      </div>
+
+      <!-- 출격 -->
+      <div class="pv-pane" data-ppane="active">
+        <div id="party-slots"></div>
+        <div class="pv-lab">전술 진형</div>
+        <div id="form-btns"></div>
+        <div class="pv-lab-row"><div class="pv-lab">친구 선택 <small>탭하면 출격/해제</small></div><button id="btn-autoparty" class="mini-btn">자동 편성</button></div>
+        <div id="party-pick" class="pick-grid"></div>
+      </div>
+
+      <!-- 보관소 -->
+      <div class="pv-pane" data-ppane="storage" hidden>
+        <div class="pv-lab">보관함 <small>탭하면 도감 상세 · 출격은 출격 탭에서</small></div>
+        <div id="roster-grid"></div>
+        <div id="el-legend" hidden></div>
+        <div id="dex-head">
+          <canvas id="dex-ico" width="16" height="16"></canvas>
+          <b id="dex-core">0/14</b>
+          <span class="dex-sub">발견 <b id="dex-found">0</b>종 · 포획 <b id="dex-caught">0</b>마리</span>
+          <span class="dex-hint">카드를 탭하면 상세</span>
+        </div>
+        <div id="dex-grid"></div>
+        <div id="dex-more">
+          <span class="dex-more-l">형태 <b id="dex-arch">0/12</b></span>
+          <span id="dex-arch-grid"></span>
+        </div>
+        <div id="dex-rar-row"></div>
+      </div>
+
+      <!-- 진화 -->
+      <div class="pv-pane" data-ppane="evo" hidden>
+        <div id="evo-detail"></div>
+        <div class="pv-lab">진화할 친구 <small>탭하면 조건·미리보기</small></div>
+        <div id="evo-list" class="pick-grid"></div>
+      </div>
+      <!-- 융합 -->
+      <div class="pv-pane" data-ppane="fusion" hidden>
+        <div class="fu-slots">
+          <button id="fu-a" class="fu-slot" aria-label="기준 몬스터"></button>
+          <span class="fu-x">×</span>
+          <button id="fu-b" class="fu-slot" aria-label="재료 몬스터"></button>
+        </div>
+        <div id="fu-preview"></div>
+        <div class="pv-lab-row"><div class="pv-lab">재료 선택 <small id="fu-hint">기준(A)을 먼저 고르세요</small></div><button id="fu-clear" class="mini-btn">비우기</button></div>
+        <div id="fu-list" class="pick-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- forge / gear / craft overlay (field kit + town mechanic) -->
+  <div id="forge-overlay" class="overlay" hidden>
+    <div id="forge-panel">
+      <div id="forge-head">
+        <div id="forge-portrait-box"><img id="forge-portrait" src="assets/portrait-vern.webp" alt=""></div>
+        <canvas id="forge-head-ico" class="pico"></canvas>
+        <div id="forge-titles"><b id="forge-title">정비</b><span id="forge-sub">현장 정비</span></div>
+        <button id="forge-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="forge-body">
+        <div id="forge-gear">
+          <div id="forge-slots"></div>
+          <div id="forge-stats"></div>
+        </div>
+        <div id="forge-craft">
+          <div class="fg-sec-t">제작</div>
+          <div id="forge-recipes"></div>
+          <div class="fg-sec-t">간편 강화</div>
+          <div id="forge-actions"></div>
+        </div>
+        <div id="forge-refinewrap">
+          <div class="fg-sec-t">장비 제련 <span id="forge-set-info"></span></div>
+          <div id="forge-refine"></div>
+        </div>
+        <div id="forge-invwrap">
+          <div class="fg-sec-t">보유 장비 <span id="forge-inv-n"></span></div>
+          <div id="forge-inv"></div>
+        </div>
+      </div>
+      <div id="forge-note-row"><div id="forge-note"></div><button id="forge-newgame" class="fg-newgame">새 게임(초기화)</button></div>
+    </div>
+  </div>
+
+  <!-- town vendor overlay -->
+  <div id="town-overlay" class="overlay" hidden>
+    <div id="town-panel">
+      <div id="town-banner">
+        <img id="town-banner-img" src="assets/scene-bunker.webp" alt="">
+        <div id="town-banner-scrim"></div>
+      </div>
+      <div id="town-head">
+        <div id="town-portrait-box"><img id="town-portrait" src="assets/portrait-trader.webp" alt=""></div>
+        <div id="town-titles"><b id="town-name">거점</b><span id="town-desc"></span></div>
+        <button id="town-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="town-vendor-line"><b id="town-vendor-name">행상</b><span id="town-vendor-quote">거점 보급품을 펼쳤다</span></div>
+      <div id="town-tier-row"></div>
+      <div id="town-shop-list"></div>
+    </div>
+  </div>
+
+  <!-- bounty board popup -->
+  <div id="bounty-pop" hidden>
+    <div id="bounty-head">
+      <canvas id="bounty-head-ico" class="pico"></canvas>
+      <span id="bounty-town"></span>
+      <button id="bounty-close" class="mini-close" aria-label="닫기">×</button>
+    </div>
+    <div id="bounty-list"></div>
+  </div>
+
+  <!-- chronicle / lore drawer (4 tabs: 연표 · 세력 · 인물 · 테이프) -->
+  <div id="story-overlay" class="overlay" hidden>
+    <div id="story-panel">
+      <div id="story-banner"><img id="story-banner-img" src="assets/scene-bunker.webp" alt=""><div id="story-banner-scrim"></div></div>
+      <div id="story-head">
+        <canvas id="story-head-ico" class="pico"></canvas>
+        <div id="story-titles"><b id="story-title">기록</b><span id="story-sub"></span></div>
+        <span id="story-count"></span>
+        <button id="story-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="story-tabs">
+        <button class="st-tab on" data-tab="timeline">연표</button>
+        <button class="st-tab" data-tab="factions">세력</button>
+        <button class="st-tab" data-tab="people">인물</button>
+        <button class="st-tab" data-tab="tapes">테이프</button>
+      </div>
+      <div id="story-list"></div>
+    </div>
+  </div>
+
+  <!-- 0호 피난소 base facilities overlay -->
+  <div id="base-overlay" class="overlay" hidden>
+    <div class="v4-panel" id="base-panel">
+      <div class="v4-banner"><img src="assets/scene-bunker.webp" alt=""><div class="v4-banner-scrim"></div></div>
+      <div class="v4-head">
+        <canvas id="base-head-ico" class="pico"></canvas>
+        <div class="v4-titles"><b>0호 피난소 · 기지</b><span id="base-sub">불을 다시 켜는 일</span></div>
+        <button id="base-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="base-res"></div>
+      <div id="base-list"></div>
+    </div>
+  </div>
+
+  <!-- companion dispatch overlay -->
+  <div id="dispatch-overlay" class="overlay" hidden>
+    <div class="v4-panel" id="dispatch-panel">
+      <div class="v4-head">
+        <canvas id="dispatch-head-ico" class="pico"></canvas>
+        <div class="v4-titles"><b>동료 탐사대 파견</b><span id="dispatch-sub">보관소의 친구들이 바깥을 걷는다</span></div>
+        <button id="dispatch-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="dispatch-slots"></div>
+      <div class="v4-sec-t">파견 임무</div>
+      <div id="dispatch-missions"></div>
+    </div>
+  </div>
+
+  <!-- hunt (named bounty bosses + achievements) overlay -->
+  <div id="hunt-overlay" class="overlay" hidden>
+    <div class="v4-panel" id="hunt-panel">
+      <div class="v4-head">
+        <canvas id="hunt-head-ico" class="pico"></canvas>
+        <div class="v4-titles"><b id="hunt-title-e">지명수배 · 도전과제</b><span id="hunt-sub">아포칼립스 수배 게시판</span></div>
+        <button id="hunt-close" class="corner-close" aria-label="닫기"></button>
+      </div>
+      <div id="hunt-tabs">
+        <button class="v4-tab on" data-tab="boss">지명수배</button>
+        <button class="v4-tab" data-tab="ach">도전과제</button>
+      </div>
+      <div id="hunt-list"></div>
+      <div id="ach-list" hidden></div>
+    </div>
+  </div>
+
+  <!-- creature / wanted-boss codex detail modal (v4.1 → v5 evolution info) -->
+  <div id="codex-overlay" class="overlay" hidden>
+    <div id="codex-card" role="dialog" aria-modal="true" aria-label="잔향체 도감 상세">
+      <button id="codex-close" class="corner-close" aria-label="닫기"></button>
+      <div id="codex-hero">
+        <img id="codex-img" src="" alt="">
+        <span id="codex-noise" aria-hidden="true"></span>
+        <span id="codex-lockmark" aria-hidden="true">?</span>
+        <div id="codex-hero-top">
+          <span id="codex-el" class="codex-el"></span>
+          <span id="codex-code" class="codex-code"></span>
+          <span id="codex-count" class="codex-count"></span>
+        </div>
+        <div id="codex-hero-bot">
+          <span id="codex-kicker"></span>
+          <b id="codex-name"></b>
+          <span id="codex-title"></span>
+        </div>
+        <button id="codex-prev" class="codex-nav prev" aria-label="이전">◀</button>
+        <button id="codex-next" class="codex-nav next" aria-label="다음">▶</button>
+      </div>
+      <div id="codex-body"></div>
+    </div>
+  </div>
+
+  <!-- v5.1: 저장 코드 내보내기 / 불러오기 모달 -->
+  <div id="save-modal" hidden>
+    <div id="save-box" role="dialog" aria-modal="true" aria-label="저장 코드">
+      <div id="save-head">
+        <b id="save-title">저장 코드</b>
+        <button id="save-close" class="mini-x" aria-label="닫기">×</button>
+      </div>
+      <p id="save-desc"></p>
+      <textarea id="save-code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="저장 코드를 여기에 붙여넣으세요"></textarea>
+      <div id="save-msg"></div>
+      <div id="save-btns">
+        <button id="save-copy" class="pix-btn">복사</button>
+        <button id="save-load" class="pix-btn warn">불러오기</button>
+        <button id="save-done" class="pix-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- in-page confirmation modal (browser dialogs are unavailable in mini-apps) -->
+  <div id="confirm-modal" hidden>
+    <div id="confirm-box">
+      <b id="confirm-title">새 게임</b>
+      <p id="confirm-msg"></p>
+      <div id="confirm-btns">
+        <button id="confirm-cancel" class="pix-btn">취소</button>
+        <button id="confirm-ok" class="pix-btn warn">처음부터 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- pixel RPG dialogue -->
+  <div id="dialog" hidden>
+    <div id="dlg-box">
+      <div id="dlg-portrait"><img id="dlg-portrait-img" alt="" hidden><canvas id="dlg-portrait-cv" width="24" height="24"></canvas></div>
+      <div id="dlg-main">
+        <div id="dlg-top"><b id="dlg-name"></b><button id="dlg-skip">건너뛰기</button></div>
+        <div id="dlg-text"></div>
+        <div id="dlg-choices" hidden></div>
+        <div id="dlg-next">▼</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ending card -->
+  <div id="ending-card" hidden>
+    <div id="ending-box">
+      <div id="ending-art"><img id="ending-img" src="assets/scene-ending.webp" alt=""></div>
+      <div id="ending-kicker"></div>
+      <div id="ending-title"></div>
+      <div id="ending-line"></div>
+      <div id="ending-stats"></div>
+      <div id="ending-credit">재의 주파수 — ASHFALL · 129.4 MHz</div>
+      <button id="ending-continue" class="pix-btn">계속 걷기</button>
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div id="toast" hidden><canvas id="toast-ico" width="40" height="40"></canvas><span id="toast-text"></span></div>
+
+  <!-- touch controls -->
+  <div id="joy-zone"></div>
+  <div id="joy"><div id="joy-knob"></div></div>
+  <div id="actions">
+    <div id="res-combo" hidden><b id="res-combo-n">×0</b><span>공명 연쇄</span></div>
+    <div id="res-badge" hidden></div>
+    <button id="btn-res" class="act-btn btn-res" aria-label="129.4 공명 오버드라이브">
+      <span class="res-ring"></span>
+      <b class="res-num">129.4</b><small class="res-lbl">공명</small><i id="res-pct">0%</i>
+    </button>
+    <button id="btn-party" class="quick-btn" aria-label="편성">
+      <canvas id="ico-paw" class="pico"></canvas><b class="q-lbl">편성</b><b id="party-num">0</b>
+      <canvas id="lead-el" width="14" height="14"></canvas>
+      <i id="party-dot" class="notif-dot" hidden></i>
+    </button>
+    <button id="btn-catch" class="act-btn btn-catch" aria-label="포획 오브"><canvas id="ico-catch"></canvas><span id="catch-count">5</span></button>
+    <button id="btn-dash" class="act-btn btn-dash" aria-label="구르기"><canvas id="ico-dash"></canvas></button>
+    <button id="btn-attack" class="act-btn btn-attack" aria-label="공격"><canvas id="ico-atk"></canvas></button>
+  </div>
+
+  <!-- legacy quick shop (origin blacksmith) -->
+  <div id="shop" hidden>
+    <button class="shop-btn" data-buy="sword"><i class="shop-lv" data-lv="sword">Lv.1</i><canvas class="shop-ico" data-ico="sword"></canvas><span class="cost"><canvas class="mini-coin"></canvas><b data-cost="sword">10</b></span></button>
+    <button class="shop-btn" data-buy="heart"><i class="shop-lv" data-lv="heart">Lv.4</i><canvas class="shop-ico" data-ico="heart"></canvas><span class="cost"><canvas class="mini-coin"></canvas><b data-cost="heart">15</b></span></button>
+    <button class="shop-btn" data-buy="orb"><canvas class="shop-ico" data-ico="orb"></canvas><span class="cost"><canvas class="mini-coin"></canvas><b data-cost="orb">3</b></span></button>
+  </div>
+
+  <!-- NPC speech bubble -->
+  <div id="bubble" hidden></div>
+</div>
+
+<script src="src/audio.js"></script>
+<script src="src/sprites.js"></script>
+<script src="src/world.js"></script>
+<script src="src/story.js"></script>
+<script src="src/codex.js"></script>
+<script src="src/v5.js"></script>
+<script src="src/game.js"></script>
+<script>
+/* v5.1: 오프라인 캐시 서비스 워커 — GitHub Pages(https)에서만 조용히 등록한다.
+   피클 미니앱 샌드박스 등 다른 환경에서는 아무것도 시도하지 않아 콘솔 에러가 없다. */
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    var h = location.hostname || '';
+    var isPages = location.protocol === 'https:' && /\.github\.io$/.test(h);
+    var isLocal = (h === 'localhost');
+    if (!isPages && !isLocal) return;
+    window.addEventListener('load', function () {
+      try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) { }
+    });
+  } catch (e) { }
+})();
+</script>
+</body>
+</html>
