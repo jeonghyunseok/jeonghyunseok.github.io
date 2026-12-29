@@ -24,7 +24,6 @@
 <meta name="twitter:description" content="기억을 지운 세계, 남은 주파수 하나. 무한 오픈월드 포스트 아포칼립스 픽셀 RPG.">
 <meta name="twitter:image" content="https://jeonghyunseok.github.io/ashfall-1294/assets/title-bg.webp">
 <title>재의 주파수</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
@@ -502,6 +501,7 @@
     var isPages = location.protocol === 'https:' && /\.github\.io$/.test(h);
     var isLocal = (h === 'localhost');
     if (!isPages && !isLocal) return;
+    try { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); } catch (e) { }
     window.addEventListener('load', function () {
       try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) { }
     });

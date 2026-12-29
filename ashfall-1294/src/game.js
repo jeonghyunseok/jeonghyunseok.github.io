@@ -6014,7 +6014,7 @@
 
   // ------------------------------------------------------------------ v5.1: 저장 코드 내보내기 / 불러오기
   // 피클 미니앱 ↔ 폰 브라우저(GitHub Pages)처럼 origin이 다른 기기 사이에서 세이브를 옮기거나 백업한다.
-  // JSON → UTF-8 base64 텍스트 코드. prompt()/alert() 없이 인페이지 모달로만 동작.
+  // JSON → UTF-8 base64 텍스트 코드. 브라우저 다이얼로그 없이 인페이지 모달로만 동작.
   const SAVE_CODE_PREFIX = 'ASH1294.';
   function b64EncUtf8(str) {
     const bytes = new TextEncoder().encode(str);
