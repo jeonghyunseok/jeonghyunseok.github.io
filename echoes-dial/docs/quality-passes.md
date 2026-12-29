@@ -170,3 +170,24 @@
 **결과**: 콘솔 에러 **0**, 페이지 에러 **0**, 실패 요청 **0**, 4xx/5xx **0**.
 
 **배포 & 라이브 검증**: 아래 "배포 기록" 참조.
+
+---
+
+## 배포 기록 (2026-12-30)
+
+- **미니앱**: `b848bbe7-ba8d-4ba0-810c-57abaccef38d` · 제목 「만년의 다이얼」 · 아이콘 📡
+  - `display.url`: `pickle://mini-app?id=b848bbe7-ba8d-4ba0-810c-57abaccef38d`
+  - `source_path`: `projects/echoes-1294/index.html` · 마지막 `--seen`: `puEi757qNS6CBDFerrM7zjQBXQzQo1UKemG0RR_jtGcU`
+  - 번들 24파일(assets 12 · fonts 2 · src 8 · style.css · sw.js). `files_left_out`: `README.md`, `docs/quality-passes.md`, `manifest.webmanifest`(포맷 제외 — 미니앱 페이지가 이 셋을 참조하지 않는다. manifest 링크는 github.io/localhost에서만 JS로 주입).
+  - `navigator.clipboard` 경고 제거: 저장 코드 모달은 textarea 선택 + `execCommand('copy')` 폴백, 실패 시 길게 눌러 복사 안내.
+- **GitHub Pages**: `jeonghyunseok/jeonghyunseok.github.io` 리포의 `echoes-dial/` 폴더(기존 루트·`ashfall-1294/` 무변경)
+  - URL: **https://jeonghyunseok.github.io/echoes-dial/**
+  - 커밋: `c17ad64e0522f5027ebec0c159a2b95d898e549f` (최초 배포) → `4f24f31aba178a35c6a1f21966674187a1650a0c` (NPC 말풍선 뷰포트 클램프)
+- **라이브 검증 (커밋 4f24f31)**
+  - HTTP 200: `/`, `index.html`, `style.css`, `src/*.js` 8종, `assets/*` 12종, `fonts/Galmuri11.ttf`, `manifest.webmanifest`, `sw.js`. 기존 `ashfall-1294/` 200 유지.
+  - `link[rel=manifest]` → `https://jeonghyunseok.github.io/echoes-dial/manifest.webmanifest` 자동 주입, `Galmuri11` loaded(`document.fonts.check('16px Galmuri11') === true`), 서비스 워커 scope `/echoes-dial/` state `activated`.
+  - 390×844 실플레이: 타이틀 → 새 방송 → 인트로 → 이동/공격/회피/파동 → 제단 이벤트(실제 탭 선택) → 보스 → 다이얼 자동 탐색 → 찰칵(locked) → 다음 시대 → 1446/1978/2027 → 최종 2페이즈(메아리 2체 · 탄막 55개) → 엔딩.
+  - 콘솔 에러 **0** · 페이지 에러 **0** · 실패 요청 **0** · 4xx/5xx **0**. 1180×800 와이드 넘침 0, 에러 0.
+  - 샌드박스 모사(비 github·비 localhost 호스트 `0.0.0.0`): manifest 링크 없음, `sw.js`/`manifest` 요청 0건, 에러 0, 플레이 정상.
+- **스크린샷**: `browser/echoes-dial-01-title.png`, `-02-era1-intro.png`, `-03-era1-play.png`, `-04-legend-event.png`, `-05-perk.png`, `-06-boss-era1.png`, `-07-dial-tuning.png`, `-09-dial-locked.png`, `-13-era4-1446.png`, `-14-era5-1978.png`, `-14b-era6-2027.png`, `-15-ending.png`, `-16-wide-title.png`, `-17-wide-play.png`, `-18-wide-boss.png`, `-19-wide-dial.png`, `echoes-dial-live-01 … live-19`, `echoes-dial-qa-360*.png`.
+- **한계(미검증)**: 실제 iPhone Safari 터치·AudioContext 언락 체감·홈 화면 추가(standalone)는 실기기 확인 필요(Chromium iPhone UA·390×844·터치·DPR2 에뮬레이션으로만 검증). 사운드 청취는 헤드리스(무음)라 파형·상태(`AudioContext.state` running)만 확인. 실제 Pickle 웹뷰 콘솔은 띄울 수 없어 0.0.0.0 샌드박스 모사로 대체.
