@@ -111,7 +111,8 @@ function drawNpc(ctx, n, t) {
     var lines = wrapText(ctx, n.lines[n.lineIdx], 190);
     var lw = 0; for (var i = 0; i < lines.length; i++) lw = Math.max(lw, ctx.measureText(lines[i]).width);
     var bw = Math.max(lw + 26, ctx.measureText(n.name).width + 30, 110), bh = 16 + lines.length * 17 + 12;
-    var bx = clamp(n.x - bw / 2, 12, G.world.w - bw - 12), by = n.y - 62 - bh;
+    var camV = G.camera, viewW = G.vw / (camV.zoom || 1), viewH = G.vh / (camV.zoom || 1);
+    var bx = clamp(n.x - bw / 2, camV.x + 8, camV.x + viewW - bw - 8), by = Math.max(camV.y + 8, n.y - 62 - bh);
     ctx.globalAlpha = Math.min(1, n.showT * 6);
     ctx.fillStyle = 'rgba(30,36,52,0.2)'; Art.rr(ctx, bx + 2, by + 3, bw, bh, 12); ctx.fill();
     ctx.fillStyle = '#fffaf0'; Art.rr(ctx, bx, by, bw, bh, 12); ctx.fill();
