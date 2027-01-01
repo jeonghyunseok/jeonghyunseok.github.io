@@ -5,21 +5,22 @@
   var $ = function (id) { return document.getElementById(id); };
   var dom = {};
   var IDS = ['game', 'era-gate', 'era-year', 'era-name', 'btn-mute', 'btn-menu', 'hp-fill', 'hp-txt', 'lv-txt', 'xp-fill',
-    'ico-hp', 'ico-attack', 'ico-dodge', 'ico-burst',
+    'ico-hp', 'ico-attack', 'ico-dodge', 'ico-burst', 'ico-capture', 'btn-capture', 'party-bar',
     'objective', 'obj-ico', 'obj-txt', 'daily-chip', 'boss-bar', 'boss-name', 'boss-phase', 'boss-hp-fill', 'synergy-chips',
     'compass', 'compass-arrow', 'compass-dist', 'joy-zone', 'joy', 'joy-knob', 'btn-pulse', 'btn-dodge', 'btn-attack', 'pulse-pct',
-    'toast', 'boss-card', 'boss-card-name', 'boss-card-title', 'boss-card-line',
-    'title', 'btn-continue', 'btn-new', 'btn-daily', 'btn-records', 'btn-code', 'title-saveinfo', 'title-meta',
-    'era-intro', 'era-intro-cv', 'era-intro-gate', 'era-intro-year', 'era-intro-name', 'era-intro-tag', 'era-intro-line',
+    'toast', 'boss-card', 'boss-card-art', 'boss-card-name', 'boss-card-title', 'boss-card-line',
+    'title', 'title-art', 'btn-continue', 'btn-new', 'btn-daily', 'btn-records', 'btn-code', 'title-saveinfo', 'title-meta',
+    'era-intro', 'era-intro-art', 'era-intro-cv', 'era-intro-gate', 'era-intro-year', 'era-intro-name', 'era-intro-tag', 'era-intro-line',
     'gate', 'gate-panel', 'gate-name', 'gate-target', 'gate-cv', 'gate-stage', 'gate-seals', 'gate-hint', 'gate-step', 'gate-go',
     'event', 'ev-art', 'ev-name', 'ev-speaker', 'ev-text', 'ev-choices',
     'perk', 'perk-lv', 'perk-cards',
-    'menu', 'menu-objective', 'menu-stats', 'menu-relics', 'weapon-list', 'btn-resume', 'btn-return-spawn', 'btn-menu-sound', 'btn-menu-code', 'btn-menu-title',
+    'menu', 'menu-tabs', 'tab-journey', 'tab-equip', 'tab-party', 'tab-party-n', 'menu-objective', 'menu-stats', 'menu-relics', 'weapon-list', 'btn-resume', 'btn-return-spawn', 'btn-menu-sound', 'btn-menu-code', 'btn-menu-title',
     'code', 'code-text', 'btn-code-export', 'btn-code-import', 'code-msg', 'btn-code-close',
     'records', 'records-list', 'btn-records-close',
-    'ending', 'end-cv', 'end-title', 'end-grade', 'end-text', 'end-stats', 'btn-ngplus', 'btn-ending-title'];
+    'ending', 'end-art', 'end-cv', 'end-title', 'end-grade', 'end-text', 'end-stats', 'btn-ngplus', 'btn-ending-title'];
   var introTimer = null, toastTimer = null, bossCardTimer = null, gateLoop = null;
   var hudCache = {};
+  var menuTab = 'journey';
   var gateState = { era: 0, broken: [false, false, false], opened: false, t0: 0, openedAt: 0, goTimer: null, denyT: 0 };
   var joy = { id: null, ox: 0, oy: 0 };
 
@@ -49,6 +50,7 @@
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
     bindTitle(); bindGlobalInput(); bindJoy(); bindActionButtons(); bindGate(); bindMenu(); bindCode(); bindRecords(); bindEnding();
+    PartyUI.init(); bindTabs();
     refreshTitle();
     renderTitle(performance.now());
     G.last = performance.now();
@@ -67,6 +69,7 @@
     paintIcon(dom.icoDodge, 'wind');
     paintIcon(dom.icoBurst, 'seal');
     paintIcon(dom.icoHp, 'heart');
+    paintIcon(dom.icoCapture, 'capture');
   }
 
   function resize() {
@@ -145,6 +148,8 @@
       G.perks = s.perks || {};
       G.usedEvents = (s.usedEvents || []).slice();
       G.kills = s.kills || 0; G.gold = s.gold || 0; G.deaths = s.deaths || 0; G.playTime = s.playTime || 0;
+      EquipSys.resetState(s);
+      CompanionSystem.resetState(s);
       var p = makePlayer(s.lvl || 1, s.xp || 0, s.xpNext || 30, s.gauge || 0, s.hp || 100, s.reviveUsed);
       G.player = p;
       recalcStats();
@@ -154,11 +159,14 @@
     } else {
       G.seed = opts.seed !== undefined ? (opts.seed >>> 0) : ((Math.random() * 0xFFFFFFFE) >>> 0);
       G.ng = opts.ng || 0; G.daily = !!opts.daily;
+      EquipSys.resetState(null);
+      CompanionSystem.resetState(null);
       recalcStats();
       setupEra(0, { resetPlayer: true });
       recalcStats();
       G.player.hp = G.stats.baseHp;
     }
+    PartyUI.resetIcons();
     G.runStartTime = Date.now();
     document.body.classList.remove('title-mode');
     G.scene = 'intro';
@@ -186,6 +194,12 @@
   function showEraIntro() {
     var era = ERAS[G.era];
     drawEraCard();
+    if (dom.eraIntroArt) {
+      dom.eraIntroArt.onerror = function () { dom.eraIntro.classList.remove('has-art'); dom.eraIntro.style.backgroundImage = ''; };
+      dom.eraIntroArt.src = 'assets/illus/era' + G.era + '.webp';
+      try { dom.eraIntro.style.backgroundImage = 'url("assets/illus/era' + G.era + '.webp")'; } catch (e) { }
+      dom.eraIntro.classList.add('has-art');
+    }
     dom.eraIntroGate.textContent = era.gateLabel;
     dom.eraIntroYear.textContent = era.year;
     dom.eraIntroName.textContent = era.name;
@@ -220,7 +234,7 @@
     }
     if (G.boss && !G.boss.dead) return { x: G.boss.x, y: G.boss.y, label: '보스: ' + G.boss.name + ' 격파!', ico: '⚔' };
     if (G.boss && G.boss.dead) return null;
-    return { x: G.world.arena.x, y: G.world.arena.y, label: '만년의 문 — ' + (G.era === 5 ? '천년의 그림자' : '시대의 수호자'), ico: '⛩' };
+    return { x: G.world.arena.x, y: G.world.arena.y, label: '만년의 문 — ' + (G.era === 5 ? '천년의 그림자' : '시대의 수호자'), ico: '🗿' };
   }
 
   function updateCompass(obj) {
@@ -269,7 +283,8 @@
       setTxt(dom.bossName, 'bname', b.name);
       setTxt(dom.bossPhase, 'bphase', b.phase >= 2 ? '2페이즈' : '1페이즈');
     } else { dom.bossBar.hidden = true; }
-    var syn = (S.syn || []).join(',');
+    var sets = S.sets || [];
+    var syn = (S.syn || []).join(',') + '|' + sets.map(function (x) { return x.id + x.tier; }).join(',');
     if (hudCache.syn !== syn) {
       hudCache.syn = syn;
       dom.synergyChips.innerHTML = '';
@@ -277,7 +292,11 @@
         var sy = null; SYNERGIES.forEach(function (x) { if (x.id === sid) sy = x; });
         if (sy) { var s = document.createElement('span'); s.className = 'syn-chip'; s.innerHTML = '✦ <b>' + sy.name + '</b>'; dom.synergyChips.appendChild(s); }
       });
+      sets.forEach(function (st) {
+        var s2 = document.createElement('span'); s2.className = 'syn-chip set'; s2.innerHTML = '❖ <b>' + st.name + ' ' + st.count + '/4</b>' + (st.tier >= 4 ? ' 4셋' : ' 2셋'); dom.synergyChips.appendChild(s2);
+      });
     }
+    if (window.PartyUI) PartyUI.updateHud();
   }
   window.showToast = function (msg, ms) {
     dom.toast.textContent = msg; dom.toast.hidden = false;
@@ -288,6 +307,11 @@
     dom.bossCardName.textContent = def.name;
     dom.bossCardTitle.textContent = def.title;
     dom.bossCardLine.textContent = def.line || '';
+    if (dom.bossCardArt) {
+      dom.bossCardArt.onerror = function () { dom.bossCardArt.style.display = 'none'; };
+      dom.bossCardArt.style.display = '';
+      dom.bossCardArt.src = 'assets/illus/era' + G.era + '.webp';
+    }
     dom.bossCard.hidden = false;
     clearTimeout(bossCardTimer);
     bossCardTimer = setTimeout(function () { dom.bossCard.hidden = true; }, 2600);
@@ -308,6 +332,7 @@
       var dt = dtReal;
       G.t += dt; G.playTime += dt;
       updatePlayer(dt); updateSwings(dt);
+      if (typeof CompanionSystem !== 'undefined') CompanionSystem.update(dt);
       if (G.boss) updateBoss(dt);
       if (G.phantoms.length) updatePhantoms(dt);
       updateEnemies(dt); updateBullets(dt); updatePickups(dt); updateRings(dt);
@@ -374,7 +399,7 @@
     hide('#event'); G.modal = null; document.body.classList.remove('modal-open');
     saveRun(); updateHUD();
     var done = G.altars.filter(function (a) { return a.done; }).length;
-    if (done >= 2) toast('⛩ 제단 2/2 — 만년의 문이 깨어난다! 수호자가 기다린다', 2800);
+    if (done >= 2) toast('🗿 제단 2/2 — 만년의 문이 깨어난다! 수호자가 기다린다', 2800);
     else toast('◆ 제단 ' + done + '/2 — 나머지 제단을 찾아라 (나침반을 따라가)', 2400);
   }
 
@@ -525,6 +550,11 @@
       hide('#gate'); document.body.classList.remove('modal-open');
       G.era++;
       setupEra(G.era, {});
+      // 새 시대로 건너온 축하 보상 장비 1개
+      var welcomeItem = EquipSys.rollItem(G.era, EquipSys.rollRarity(G.era, 0.6));
+      EquipSys.addItem(welcomeItem);
+      recalcStats();
+      var wp = G.player; wp.maxHp = G.stats.baseHp;
       var p = G.player, sp = G.world.spawn;
       p.x = sp.x; p.y = sp.y; p.dodgeT = 0; p.ghosts = []; p.invuln = 1.8; p.combo = 0;
       G.camera.x = p.x - G.vw / 2 / G.camera.zoom; G.camera.y = p.y - G.vh / 2 / G.camera.zoom;
@@ -532,6 +562,7 @@
       G.scene = 'intro';
       saveRun();
       showEraIntro();
+      setTimeout(function () { if (G.scene === 'intro' || G.scene === 'play') toast('🎁 새 시대 선물: ' + EquipSys.itemName(welcomeItem) + ' — ☰ 메뉴 > 장비', 2800); }, 900);
       setTimeout(function () { if (fade) fade.classList.remove('on'); }, 160);
     }, 240);
   }
@@ -592,8 +623,7 @@
     buildMenu();
     show('#menu');
     Sfx.sfx('uiOpen');
-  }
-  function closeMenu() {
+  }  function closeMenu() {
     if (G.modal !== 'menu') return;
     hide('#menu'); G.modal = null; document.body.classList.remove('modal-open');
     G.last = performance.now();
@@ -626,7 +656,41 @@
       dom.weaponList.appendChild(b);
     });
     dom.btnMenuSound.textContent = Sfx.isMuted() ? '✕ 소리 꺼짐' : '♪ 소리 켜짐';
+    // 장비 · 동료 탭 내용도 최신 상태로 다시 그린다
+    if (window.EquipUI) EquipUI.render();
+    if (window.PartyUI) PartyUI.render();
+    switchTab(menuTab, true);
   }
+  function switchTab(name, noRender) {
+    menuTab = name || 'journey';
+    var tabs = dom.menuTabs ? dom.menuTabs.querySelectorAll('.mtab') : [];
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === menuTab);
+    var panes = { journey: dom.tabJourney, equip: dom.tabEquip, party: dom.tabParty };
+    for (var k in panes) if (panes[k]) panes[k].hidden = (k !== menuTab);
+    if (!noRender) {
+      if (menuTab === 'equip' && window.EquipUI) EquipUI.render();
+      if (menuTab === 'party' && window.PartyUI) PartyUI.render();
+    }
+  }
+  function bindTabs() {
+    if (!dom.menuTabs) return;
+    var tabs = dom.menuTabs.querySelectorAll('.mtab');
+    for (var i = 0; i < tabs.length; i++) {
+      (function (b) {
+        b.addEventListener('click', function () {
+          Sfx.sfx('uiClick'); switchTab(b.getAttribute('data-tab'));
+        });
+      })(tabs[i]);
+    }
+  }
+  window.syncMenuAfterChange = function () {
+    hudCache = {};
+    if (G.modal === 'menu' && G.player) {
+      var p = G.player;
+      dom.menuStats.textContent = 'Lv.' + p.lvl + ' · 체력 ' + Math.ceil(p.hp) + '/' + p.maxHp + ' · 처치 ' + G.kills + ' · 골드 ' + G.gold + ' · 시간 ' + fmtTime(G.playTime) + (G.ng ? ' · NG+' + G.ng : '') + (G.daily ? ' · 오늘의 도전' : '');
+      if (window.PartyUI) { var n = document.getElementById('tab-party-n'); if (n) n.textContent = CompanionSystem.activeCount() + '/5'; }
+    }
+  };
   function bindMenu() {
     dom.btnResume.addEventListener('click', function () { Sfx.sfx('uiClick'); closeMenu(); });
     dom.btnMenu.addEventListener('click', function () { Sfx.unlock(); openMenu(); });
@@ -726,11 +790,20 @@
     dom.endTitle.textContent = E.title;
     dom.endGrade.textContent = '「' + E.grade + '」';
     dom.endText.textContent = E.text;
-    var chips = ['⏱ ' + fmtTime(G.playTime), 'Lv.' + G.player.lvl, '◆ 유물 ' + relicCount + '/16', '⚔ 처치 ' + G.kills, '⛩ NG+' + G.ng, '✦ 시너지 ' + (G.stats.syn || []).length];
+    var chips = ['⏱ ' + fmtTime(G.playTime), 'Lv.' + G.player.lvl, '◆ 유물 ' + relicCount + '/16', '⚔ 처치 ' + G.kills, '🗿 NG+' + G.ng, '✦ 시너지 ' + ((G.stats.syn || []).length + (G.stats.sets || []).length), '🤝 동료 ' + CompanionSystem.activeCount() + '/5'];
     if (G.daily) chips.push('☀ 오늘의 도전');
     dom.endStats.innerHTML = '';
     chips.forEach(function (c) { var s = document.createElement('span'); s.className = 'end-chip'; s.textContent = c; dom.endStats.appendChild(s); });
-    dom.btnNgplus.textContent = '⛩ 두 번째 여정 시작 (NG+' + (G.ng + 1) + ')';
+    dom.btnNgplus.textContent = '🗿 두 번째 여정 시작 (NG+' + (G.ng + 1) + ')';
+    // 등급별 엔딩 일러스트
+    if (dom.endArt) {
+      dom.endArt.onerror = function () { dom.endArt.style.display = 'none'; dom.ending.classList.remove('has-art'); dom.ending.style.backgroundImage = ''; };
+      dom.endArt.style.display = '';
+      dom.ending.classList.add('has-art');
+      var endSrc = grade === 'A' ? 'assets/illus/ending_a.webp' : 'assets/illus/ending_b.webp';
+      dom.endArt.src = endSrc;
+      try { dom.ending.style.backgroundImage = 'url("' + endSrc + '")'; } catch (e) { }
+    }
     hideAllOverlays();
     document.body.classList.add('title-mode');
     show('#ending');
@@ -839,6 +912,7 @@
     wire(dom.btnAttack, function () { G.input.atkHeld = true; G.input.atkDown = true; }, function () { G.input.atkHeld = false; });
     wire(dom.btnDodge, function () { G.input.dodgeReq = true; });
     wire(dom.btnPulse, function () { G.input.pulseReq = true; });
+    wire(dom.btnCapture, function () { G.input.capReq = true; });
   }
 
   /* ============================================ QA / 디버그 훅 */
@@ -856,6 +930,18 @@
       kills: G.kills, gold: G.gold, deaths: G.deaths, playTime: Math.round(G.playTime),
       dummyHp: G.dummy ? Math.round(G.dummy.hp) : null, phantoms: G.phantoms ? G.phantoms.filter(function (e) { return !e.dead; }).length : 0,
       gate: { broken: gateState.broken.slice(), opened: gateState.opened, era: gateState.era },
+      equip: {
+        weapon: G.equip.weapon ? EquipSys.itemName(G.equip.weapon) + ' (' + G.equip.weapon.rarity + ')' : null,
+        armor: G.equip.armor ? EquipSys.itemName(G.equip.armor) + ' (' + G.equip.armor.rarity + ')' : null,
+        acc: G.equip.acc ? EquipSys.itemName(G.equip.acc) + ' (' + G.equip.acc.rarity + ')' : null,
+        talisman: G.equip.talisman ? EquipSys.itemName(G.equip.talisman) + ' (' + G.equip.talisman.rarity + ')' : null
+      },
+      inv: G.inv ? G.inv.map(function (it) { return { uid: it.uid, tpl: it.tpl, rarity: it.rarity, lvl: it.lvl || 0 }; }) : [],
+      sets: G.stats && G.stats.sets ? G.stats.sets : [],
+      stats: G.stats ? { atkMul: Math.round(G.stats.atkMul * 1000) / 1000, baseHp: G.stats.baseHp, crit: Math.round(G.stats.crit * 1000) / 1000, dmgTakenMul: Math.round(G.stats.dmgTakenMul * 1000) / 1000, speedMul: Math.round(G.stats.speedMul * 1000) / 1000 } : null,
+      companions: (G.companions || []).map(function (c) { return { uid: c.uid, kind: c.kind, name: c.name, role: c.role, hp: Math.round(c.hp), maxHp: c.maxHp, atk: c.atk, active: !!c.active, downT: Math.round(c.downT || 0), x: Math.round(c.x), y: Math.round(c.y) }; }),
+      partyCount: typeof CompanionSystem !== 'undefined' ? CompanionSystem.activeCount() : 0,
+      capCd: Math.round((G.capCd || 0) * 100) / 100,
       objective: getObjective(), unlocked: G.meta ? G.meta.unlocked : [], endings: G.meta ? G.meta.endings : [],
       view: { w: G.vw, h: G.vh, cvw: G.cvw, cvh: G.cvh },
       audio: Sfx.state()
@@ -908,6 +994,41 @@
     setWeapon: function (w) { if (WEAPONS[w]) G.weapon = w; return G.weapon; },
     hurtPlayer: function (n) { if (G.player) { G.player.invuln = 0; hurtPlayer(n); } },
     pulse: function () { if (G.player) { G.player.gauge = 100; fireBurst(); } },
+    giveItem: function (era, rarity, slot) { var it = EquipSys.rollItem(era == null ? G.era : era, rarity || null, slot || null); EquipSys.addItem(it); recalcStats(); return it; },
+    giveGold: function (n) { G.gold += n || 100; if (G.modal === 'menu') buildMenu(); return G.gold; },
+    equipItem: function (uid) {
+      var inst = null;
+      for (var i = 0; i < G.inv.length; i++) if (G.inv[i].uid === uid) inst = G.inv[i];
+      if (!inst) return false;
+      return EquipSys.equipItem(inst);
+    },
+    unequipSlot: function (slot) { return EquipSys.unequipSlot(slot); },
+    enhanceItem: function (uid) {
+      var inst = null;
+      for (var i = 0; i < G.inv.length; i++) if (G.inv[i].uid === uid) inst = G.inv[i];
+      if (!inst) for (var s in G.equip) if (G.equip[s] && G.equip[s].uid === uid) inst = G.equip[s];
+      if (!inst) return { ok: false };
+      return EquipSys.enhance(inst);
+    },
+    salvageItem: function (uid) {
+      for (var i = 0; i < G.inv.length; i++) if (G.inv[i].uid === uid) return EquipSys.salvage(G.inv[i]);
+      return 0;
+    },
+    openEquipTab: function () { openMenu(); switchTab('equip'); return G.modal; },
+    openPartyTab: function () { openMenu(); switchTab('party'); return G.modal; },
+    switchTab: function (t) { switchTab(t); return menuTab; },
+    capture: function () { return CompanionSystem.tryCapture(); },
+    recruit: function (kind, name) {
+      var e = { kind: kind, name: name || '테스트 동료', x: G.player.x + rand(-20, 20), y: G.player.y + 24, color: mobColor(kind), xp: 8 };
+      return CompanionSystem.recruit(e, 'active');
+    },
+    captureEnemy: function (kind) {
+      // 테스트용: 근처에 약해진 몬스터를 하나 소환해 포획한다
+      var def = ERAS[G.era].mobs.filter(function (m) { return m.kind === kind; })[0] || ERAS[G.era].mobs[0];
+      var e = { x: G.player.x + 40, y: G.player.y, r: def.r, kind: def.kind, name: def.name, ai: def.ai, hp: 1, maxHp: 100, speed: 0, dmg: 0, xp: 8, color: mobColor(def.kind), seed: 0.3, face: 0, hitT: 0, stunT: 0, windT: 0, aimA: 0, atkT: 99, kx: 0, ky: 0, aggro: false, aggroT: 0, wt: 0, wa: 0, dead: false, isEnemy: true, boss: false, dummy: false };
+      G.enemies.push(e);
+      return e;
+    },
     openGate: function () { openGate(); return G.scene; },
     setScenePlay: function () { G.scene = 'play'; hideAllOverlays(); document.body.classList.remove('title-mode', 'intro-mode'); },
     era: ERAS, legends: LEGENDS, relics: RELICS, weapons: WEAPONS, perks: PERKS, synergies: SYNERGIES, endings: ENDINGS

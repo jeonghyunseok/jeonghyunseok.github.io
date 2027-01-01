@@ -17,7 +17,9 @@ var G = {
   rings: [], pickups: [], telegraphs: [], zones: [], altars: [], npcs: [], chests: [],
   hiddenLights: [], boss: null, phantoms: [], ambient: [],
   camera: { x: 0, y: 0, zoom: 1, shake: 0, shakeT: 0 },
-  input: { joyX: 0, joyY: 0, atkHeld: false, atkDown: false, dodgeReq: false, pulseReq: false, interactReq: false },
+  input: { joyX: 0, joyY: 0, atkHeld: false, atkDown: false, dodgeReq: false, pulseReq: false, interactReq: false, capReq: false },
+  equip: { weapon: null, armor: null, acc: null, talisman: null },
+  inv: [], uidSeq: 1, companions: [], capCd: 0,
   keys: {},
   pendingPerks: 0, modalData: null,
   activeNpc: null, eventAltar: null,
@@ -119,6 +121,9 @@ function recalcStats() {
       if (syn.fx) addFx(syn.fx);
     }
   }
+  // 장비 4슬롯 + 세트 시너지
+  S.sets = [];
+  if (typeof EquipSys !== 'undefined' && EquipSys.applyStats) EquipSys.applyStats(S);
   if (S.cloneEvery < 2) S.cloneEvery = 2;
   G.stats = S;
   if (G.player) { G.player.maxHp = S.baseHp; if (G.player.hp > G.player.maxHp) G.player.hp = G.player.maxHp; }
@@ -368,7 +373,8 @@ function spawnRandomEnemy(initial) {
       if (dist(x, y, world.arena.x, world.arena.y) < world.arena.r + 60) continue;
     }
     var def = era.mobs[(Math.random() * era.mobs.length) | 0];
-    var hpMul = Math.pow(1.3, G.ng);
+    var partyN = (G.companions && G.companions.length) ? G.companions.length : 0;
+    var hpMul = Math.pow(1.3, G.ng) * (1 + 0.16 * partyN);
     var e = {
       x: x, y: y, r: def.r, kind: def.kind, name: def.name, ai: def.ai,
       hp: Math.round(def.hp * hpMul), maxHp: Math.round(def.hp * hpMul),
@@ -409,7 +415,7 @@ function getMoveVec() {
 
 function clearInputs() {
   G.input.atkHeld = false; G.input.atkDown = false; G.input.dodgeReq = false;
-  G.input.pulseReq = false; G.input.interactReq = false; G.input.joyX = 0; G.input.joyY = 0;
+  G.input.pulseReq = false; G.input.interactReq = false; G.input.capReq = false; G.input.joyX = 0; G.input.joyY = 0;
   G.keys = {};
 }
 
@@ -422,7 +428,11 @@ function buildSaveObj() {
     relics: Object.keys(G.relics), perks: G.perks, kills: G.kills, gold: G.gold, deaths: G.deaths,
     playTime: Math.round(G.playTime), reviveUsed: !!p.reviveUsed,
     altarsDone: G.altars.filter(function (a) { return a.done; }).length,
-    usedEvents: G.usedEvents.slice(), ts: Date.now()
+    usedEvents: G.usedEvents.slice(),
+    equip: { weapon: G.equip.weapon, armor: G.equip.armor, acc: G.equip.acc, talisman: G.equip.talisman },
+    inv: G.inv.slice(), uidSeq: G.uidSeq || 1,
+    companions: (typeof CompanionSystem !== 'undefined') ? CompanionSystem.exportState() : [],
+    ts: Date.now()
   };
 }
 function saveRun() {

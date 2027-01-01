@@ -10,6 +10,8 @@ function lineDist(px, py, x1, y1, x2, y2) {
 function spawnBoss() {
   var era = ERAS[G.era], def = era.boss, ar = G.world.arena;
   var hpMul = Math.pow(1.35, G.ng);
+  var partyN = (G.companions && G.companions.length) ? G.companions.length : 0;
+  hpMul *= (1 + 0.13 * partyN);
   G.boss = {
     kind: def.kind, name: def.name, title: def.title, color: def,
     x: ar.x, y: ar.y - 30, r: def.r, hp: Math.round(def.hp * hpMul), maxHp: Math.round(def.hp * hpMul),
@@ -56,6 +58,13 @@ function bossDefeated(b) {
     addParticle(b.x, b.y - 20, Math.cos(a) * sp, Math.sin(a) * sp - 60, rand(0.4, 1.1), rand(3, 9), k % 2 ? '#ffd166' : (defColor(b).accent || '#fff'), k % 3 ? 'star' : 'spark', 180);
   }
   addText(b.x, b.y - 70, b.name + ' 격파!', '#ffd166', 26, true);
+  // 보스 격파 보상 — 영웅 이상 장비 확정
+  if (typeof EquipSys !== 'undefined') {
+    var bossItem = EquipSys.rollBossItem(G.era);
+    EquipSys.addItem(bossItem);
+    var br = EquipSys.rarityOf(bossItem);
+    toast('👑 수호자 보상: ' + EquipSys.itemName(bossItem) + ' — ☰ 메뉴 > 장비', 3200);
+  }
   if (window.onBossDefeated) window.onBossDefeated(b);
 }
 function defColor(b) { return b.color || {}; }

@@ -50,6 +50,16 @@ function dropPickups(x, y, xp, gold) {
   }
 }
 
+/* 장비 획득 토스트 + 인벤토리 */
+function giveLootItem(inst, tag) {
+  if (typeof EquipSys === 'undefined' || !inst) return;
+  EquipSys.addItem(inst);
+  var r = EquipSys.rarityOf(inst);
+  toast((tag || '🎁') + ' 장비 획득: ' + EquipSys.itemName(inst) + ' — ☰ 메뉴 > 장비에서 장착·강화', 2800);
+  if (G.player) addText(G.player.x, G.player.y - 52, '장비!', r.color, 15, true);
+  if (r.id === 'legend' || r.id === 'epic') { Sfx.sfx('relic'); addRing(G.player.x, G.player.y, 120, r.color, 0.5, 6); }
+}
+
 /* ------------------------------------------------ 주인공 공격 */
 function doPlayerAttack() {
   var p = G.player, S = G.stats, w = WEAPONS[G.weapon];
@@ -165,12 +175,13 @@ function dealDamage(target, base, opts) {
   target.hp -= dmg;
   target.hitT = 0.18;
   if (target.isEnemy || target.isPhantom) { target.aggro = true; target.aggroT = 6; }
-  addText(target.x, target.y - target.r * 1.5, (crit ? '✦' : '') + dmg, crit ? '#ffd84d' : '#ffffff', crit ? 23 : 16, crit);
-  spawnSparks(target.x, target.y - target.r * 0.8, crit ? 13 : 7, crit ? '#ffe066' : (target.color || '#fff'));
-  G.hitStop = Math.max(G.hitStop, crit ? 0.05 : 0.024);
-  shake(crit ? 5.2 : 2.2);
+  var txtCol = opts.ally ? '#9fe6ff' : (crit ? '#ffd84d' : '#ffffff');
+  addText(target.x, target.y - target.r * 1.5, (crit ? '✦' : '') + dmg, txtCol, opts.ally ? 14 : (crit ? 23 : 16), crit && !opts.ally);
+  spawnSparks(target.x, target.y - target.r * 0.8, crit ? 13 : (opts.ally ? 4 : 7), crit ? '#ffe066' : (opts.ally ? '#9fe6ff' : (target.color || '#fff')));
+  G.hitStop = Math.max(G.hitStop, crit ? 0.05 : (opts.ally ? 0.012 : 0.024));
+  shake(crit ? 5.2 : (opts.ally ? 1.2 : 2.2));
   Sfx.sfx(target.isBoss ? 'bossHit' : (crit ? 'crit' : 'hit'));
-  addGauge((crit ? 8 : 6) * S.gaugeMul);
+  if (!opts.ally) addGauge((crit ? 8 : 6) * S.gaugeMul);
   if (S.hitHeal) heal(S.hitHeal);
   // 넉백
   if (opts.knock && !target.isBoss && !target.dummy && (target.isEnemy || target.isPhantom)) {
@@ -211,6 +222,12 @@ function killTarget(t) {
     addGauge(10 * S.gaugeMul);
     dropPickups(t.x, t.y, t.xp || 8, true);
     heal(S.leechFlat + S.leechPct * G.player.maxHp);
+    // 장비 드랍 (일반 몬스터도 낮은 확률로)
+    if (typeof EquipSys !== 'undefined' && !t.dummy && Math.random() < 0.18 + G.era * 0.01) {
+      giveLootItem(EquipSys.rollItem(G.era), '🎁');
+    }
+    // 동료 자동 합류
+    if (typeof CompanionSystem !== 'undefined') CompanionSystem.onKill(t);
   } else {
     addGauge(12 * S.gaugeMul);
     dropPickups(t.x, t.y, 14, false);
@@ -332,6 +349,8 @@ function fireBurst() {
   }
   // 봉인 회복
   if (S.pulseHeal) heal(S.pulseHeal);
+  // 쓰러진 동료도 봉인 파열로 되살아난다
+  if (typeof CompanionSystem !== 'undefined') CompanionSystem.reviveAll(0.4);
   // 봉인 폭발 퍽
   if (S.blast > 0) {
     G.rings.push({ x: p.x, y: p.y, r: 6, maxR: R * 1.35, t: -0.14, dur: 0.55, color: '#ff8a5c', lw: 8, blast: true, dmg: dmg * 0.6 * S.blast });
@@ -390,9 +409,10 @@ function updateBullets(dt) {
         if (b.hit.indexOf(t) >= 0) continue;
         if (dist(b.x, b.y, t.x, t.y) < b.r + t.r) {
           b.hit.push(t);
-          dealDamage(t, b.dmg, { fromX: b.x, fromY: b.y, knock: 0.5 });
+          dealDamage(t, b.dmg, { fromX: b.x, fromY: b.y, knock: 0.5, ally: !!b.ally });
+          if (b.slow && !t.dead && !t.isBoss) t.stunT = Math.max(t.stunT || 0, 0.35);
           spawnSparks(b.x, b.y, 5, b.color);
-          if (b.kind === 'talisman' || b.hit.length >= 2) { dead = true; break; }
+          if (b.kind === 'talisman' || b.hit.length >= (b.pierce ? 5 : 2)) { dead = true; break; }
         }
       }
     }
@@ -437,6 +457,21 @@ function updateBullets(dt) {
       spawnSparks(e.x, e.y, 4, e.color);
       G.ebullets.splice(k, 1);
       continue;
+    }
+    // 적 탄막 → 동행 동료 피격
+    if (G.companions && G.companions.length) {
+      var hitComp = null;
+      for (var ci = 0; ci < G.companions.length; ci++) {
+        var cc = G.companions[ci];
+        if (!cc.active || cc.downT > 0) continue;
+        if (dist(e.x, e.y, cc.x, cc.y) < e.r + 12) { hitComp = cc; break; }
+      }
+      if (hitComp) {
+        CompanionSystem.hurt(hitComp, Math.max(2, Math.round(e.dmg * 0.85)));
+        spawnSparks(e.x, e.y, 4, e.color);
+        G.ebullets.splice(k, 1);
+        continue;
+      }
     }
   }
 }
@@ -515,6 +550,22 @@ function updateEnemies(dt) {
     }
     // 접촉 피해
     if (!e.dummy && dist(e.x, e.y, p.x, p.y) < e.r + p.r - 3) hurtPlayer(e.dmg * 0.55);
+    // 적과 맞닿은 동료는 조금씩 상처를 입는다
+    if (!e.dummy && G.companions && G.companions.length) {
+      e.compHitT = (e.compHitT || 0) - dt;
+      if (e.compHitT <= 0) {
+        for (var ccx = 0; ccx < G.companions.length; ccx++) {
+          var cm = G.companions[ccx];
+          if (!cm.active || cm.downT > 0) continue;
+          if (dist(e.x, e.y, cm.x, cm.y) < e.r + 14) {
+            e.compHitT = 0.75;
+            CompanionSystem.hurt(cm, Math.max(2, Math.round(e.dmg * 0.45)));
+            spawnSparks(cm.x, cm.y - 8, 3, '#ff9f9f');
+            break;
+          }
+        }
+      }
+    }
     // 적끼리 겹침 완화
     for (var j = i - 1; j >= 0; j--) {
       var o = G.enemies[j]; if (o.dead) continue;
@@ -546,7 +597,7 @@ function updatePickups(dt) {
     if (d < 26) {
       if (k.type === 'xp') { gainXP(k.val); Sfx.sfx('xp'); }
       else if (k.type === 'coin') { G.gold += k.val; Sfx.sfx('coin'); }
-      else if (k.type === 'heart') { heal(k.val); Sfx.sfx('heal'); }
+      else if (k.type === 'heart') { heal(k.val); Sfx.sfx('heal'); if (typeof CompanionSystem !== 'undefined') CompanionSystem.healAllOnHeart(); }
       addParticle(k.x, k.y, 0, -30, 0.35, 5, k.type === 'heart' ? '#ff8a9a' : (k.type === 'coin' ? '#ffd166' : '#9fe6ff'), 'star');
       G.pickups.splice(i, 1); continue;
     }
@@ -649,6 +700,11 @@ function openChest(ch) {
     heal(20);
     addGauge(30 * S.gaugeMul);
     toast('🎁 보물 상자 — 골드 +' + g + ' · 체력 +20 · 게이지 +30', 2400);
+  }
+  // 상자에서는 장비도 하나씩 나온다 (무기 상자는 확정, 보물 상자는 높은 등급 확률)
+  if (typeof EquipSys !== 'undefined') {
+    var item = ch.type === 'weapon' ? EquipSys.rollItem(G.era, EquipSys.rollRarity(G.era, 0.5)) : EquipSys.rollItem(G.era);
+    setTimeout(function () { if (G.scene === 'play') giveLootItem(item, '🎁'); }, 420);
   }
 }
 

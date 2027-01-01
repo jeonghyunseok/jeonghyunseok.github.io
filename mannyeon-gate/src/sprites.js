@@ -14,22 +14,22 @@
     }
   }
 
-  /* =========================================================== 주인공 (봉인지기) */
-  var P_DOWN = [
+  /* =========================================================== 주인공 (봉인지기) — 4방향 × 걷기 2프레임 · 4톤 명암 */
+  var P_DOWN_A = [
     ".....kkkkkk.....",
-    "....khhhhhhk....",
-    "...khhhhhhhhk...",
+    "....khHHhhhk....",
+    "...khHhhhhHhk...",
     "...kWWWWWWWWk...",
-    "...khsssssshk...",
-    "...khsksskshk...",
-    "...khsssssshk...",
-    "....kssssssk....",
-    "....krrrrrrk....",
+    "...khSssssShk...",
+    "...khskkskshk...",
+    "...khssSssshk...",
+    "....kssSsssk....",
+    "....krrRrrrk....",
     "...kyyWyyWyyk...",
     "..kyyykyykyyyk..",
     "..kyyykyykyyyk..",
     "..ksyykyykyysk..",
-    "...kyyyyyyyyk...",
+    "...kyyyYYyyyk...",
     "...kYYYYYYYYk...",
     "...kNNNNNNNNk...",
     "...kNNNkkNNNk...",
@@ -37,21 +37,28 @@
     "...kBBBkkBBBk...",
     "..kBBBBkkBBBBk.."
   ];
-  var P_UP = [
+  var P_DOWN_B = P_DOWN_A.slice(0, 15).concat([
+    "...kNNNNNNNNk...",
+    "..kNNNNkkNNNNk..",
+    "..kNNNk..kNNNk..",
+    "..kBBBk..kBBBk..",
+    ".kBBBBk..kBBBBk."
+  ]);
+  var P_UP_A = [
     ".....kkkkkk.....",
     "....khhhhhhk....",
+    "...khHHhhhhhk...",
     "...khhhhhhhhk...",
     "...khhhhhhhhk...",
-    "...khhhhhhhhk...",
-    "...kHHHHHHHHk...",
+    "...khHHHHHHhk...",
     "...khhhhhhhhk...",
     "....khhhhhhk....",
-    "....krrrrrrk....",
-    "...kyyyyyyyyk...",
+    "....krrRrrrk....",
+    "...kyyWyyWyyk...",
     "..kyyykyykyyyk..",
     "..kyyykyykyyyk..",
     "..ksyykyykyysk..",
-    "...kyyyyyyyyk...",
+    "...kyyyYYyyyk...",
     "...kYYYYYYYYk...",
     "...kNNNNNNNNk...",
     "...kNNNkkNNNk...",
@@ -59,21 +66,28 @@
     "...kBBBkkBBBk...",
     "..kBBBBkkBBBBk.."
   ];
-  var P_RIGHT = [
+  var P_UP_B = P_UP_A.slice(0, 15).concat([
+    "...kNNNNNNNNk...",
+    "..kNNNNkkNNNNk..",
+    "..kNNNk..kNNNk..",
+    "..kBBBk..kBBBk..",
+    ".kBBBBk..kBBBBk."
+  ]);
+  var P_RIGHT_A = [
     "....kkkkkkk.....",
-    "...khhhhhhhk....",
-    "..khhhhhhhhhk...",
+    "...khHHhhhhk....",
+    "..khHHhhhhhhk...",
     "..khWWWWWWWWk...",
     "..khhhhsssssk...",
     "..khhhssskssk...",
-    "..khhhssssssk...",
-    "...khhsssssk....",
-    "....krrrrrk.....",
+    "..khhhssSsssk...",
+    "...khhssSssk....",
+    "....krrRrrk.....",
     "..kyyyykWyyk....",
     "..kyyyykyyyk....",
     "..kyykskyyyk....",
     "...kyykyyyk.....",
-    "...kyyyyyyk.....",
+    "...kyyyYYyk.....",
     "...kYYYYYYk.....",
     "...kNNNNNNk.....",
     "...kNNkkNNk.....",
@@ -81,10 +95,20 @@
     "...kBBkkBBk.....",
     "..kBBBkkBBBk...."
   ];
-  function playerSpr(dir) {
-    var k = 'pl:' + dir;
+  var P_RIGHT_B = P_RIGHT_A.slice(0, 15).concat([
+    "...kNNNNNNk.....",
+    "..kNNNkkNNk.....",
+    "..kNNkkNNk......",
+    "..kBBkkBBk......",
+    ".kBBBkkBBBk....."
+  ]);
+  function playerSpr(dir, frame) {
+    var k = 'pl:' + dir + ':' + (frame ? 1 : 0);
     if (_spr[k]) return _spr[k];
-    var rows = dir === 'd' ? P_DOWN : dir === 'u' ? P_UP : P_RIGHT;
+    var rows;
+    if (dir === 'd') rows = frame ? P_DOWN_B : P_DOWN_A;
+    else if (dir === 'u') rows = frame ? P_UP_B : P_UP_A;
+    else rows = frame ? P_RIGHT_B : P_RIGHT_A;
     var c = outline(mkSprite(rows, null, 16), INK);
     if (dir === 'l') c = flipH(c);
     _spr[k] = c; return c;
@@ -95,9 +119,23 @@
     var f = p.face, dist;
     var cf = Math.cos(f), sf = Math.sin(f);
     var dir = Math.abs(cf) >= Math.abs(sf) ? (cf >= 0 ? 'r' : 'l') : (sf >= 0 ? 'd' : 'u');
-    var spr = playerSpr(dir);
-    var bob = p.moving ? (Math.floor(t * 9) % 2) : 0;
-    c.drawImage(spr, lx - 8, ly - 19 + bob);
+    var step = Math.floor(t * 9);
+    var frame = p.moving ? (step % 2) : 0;
+    var spr = playerSpr(dir, frame);
+    var bob = (p.moving && frame) ? -1 : 0;
+    c.drawImage(spr, lx - 9, ly - 20 + bob);
+    // 발밑 먼지 (걷기 한 걸음마다)
+    if (p.moving && frame) {
+      c.fillStyle = 'rgba(255,250,235,0.55)';
+      c.fillRect(lx - 5 + (step % 3), ly + 1, 2, 1);
+      c.fillRect(lx + 4 - (step % 2), ly + 2, 1, 1);
+    }
+    // 공격 직후 검끝 반짝임
+    if (p.atkCd > 0.1) {
+      var wx = lx + Math.round(Math.cos(f) * 10), wy = ly - 10 + Math.round(Math.sin(f) * 6);
+      c.fillStyle = '#fffbe0'; c.fillRect(wx, wy, 2, 2);
+      c.fillStyle = 'rgba(255,209,102,0.8)'; c.fillRect(wx - 1, wy - 1, 1, 1); c.fillRect(wx + 2, wy + 2, 1, 1);
+    }
     // 회피 잔상
     if (p.dodgeT > 0) {
       c.fillStyle = 'rgba(255,240,190,0.5)'; c.fillRect(lx - 6, ly - 14, 12, 2); c.fillRect(lx - 4, ly - 6, 8, 2);
@@ -594,16 +632,24 @@
     var lx = Math.round(e.x * PS), ly = Math.round(e.y * PS);
     var spr = mobSpr(e.kind);
     var bob = Math.round(Math.sin(t * 6 + e.seed * 9) * 1.2);
+    var hopping = (e.ai === 'fast');
+    var hop = hopping ? (Math.abs(Math.sin(t * 7 + e.seed * 9)) > 0.72 ? -2 : 0) : 0;
     var fdir = Math.cos(e.face || 0) >= 0 ? 1 : -1;
-    shadowPx(c, lx, ly + 1, Math.max(6, Math.round(e.r * PS * 0.8)), 3, 0.24);
+    shadowPx(c, lx, ly + 1, Math.max(6, Math.round(e.r * PS * (hop ? 0.65 : 0.8))), 3, hop ? 0.16 : 0.24);
     var dx = lx - Math.floor(spr.width / 2);
-    var dy = ly + 2 - spr.height + bob;
+    var dy = ly + 2 - spr.height + bob + hop;
+    var charging = e.windT > 0 && e.windT < 0.25;
     c.save();
     if (e.hitT > 0) c.globalAlpha = 0.72;
     if (fdir < 0) { c.translate(lx + Math.floor(spr.width / 2), 0); c.scale(-1, 1); c.translate(-(lx + Math.floor(spr.width / 2)), 0); }
     c.drawImage(spr, dx, dy);
     if (e.hitT > 0) { c.globalAlpha = 0.6; c.drawImage(_spr['mobw:' + e.kind], dx, dy); }
+    else if (charging) { c.globalAlpha = 0.28 + Math.sin(t * 30) * 0.14; c.drawImage(_spr['mobw:' + e.kind], dx, dy); }
     c.restore();
+    // 보스급 소환수·큰 몹 접지 먼지
+    if (e.ai === 'tank' && Math.floor(t * 3 + e.seed * 5) % 4 === 0) {
+      c.fillStyle = 'rgba(255,250,235,0.4)'; c.fillRect(lx - Math.round(e.r * PS * 0.5), ly + 1, 3, 1);
+    }
   }
 
   /* =========================================================== 보스 6종 (절차적 도트) */

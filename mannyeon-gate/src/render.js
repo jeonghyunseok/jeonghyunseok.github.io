@@ -194,27 +194,51 @@ function drawSwing(ctx, s) {
   var half = s.arc / 2;
   var lx = WX(s.x), ly = Math.round(s.y * RPS);
   ctx.save(); ctx.translate(lx, ly);
+  // 각도 세그먼트를 도트 사각 블록으로 쌓아 16-bit 검기 궤적을 만든다
+  function pixelArc(radius, a0, a1, thick, col, dash) {
+    var steps = Math.max(10, Math.round(Math.abs(a1 - a0) * radius * 0.9));
+    ctx.fillStyle = col;
+    for (var i = 0; i <= steps; i++) {
+      if (dash && (i % 4) < 1) continue;
+      var a = a0 + (a1 - a0) * (i / steps);
+      var rr = radius + Math.sin(a * 3 + i * 0.5) * 1.2;
+      var px0 = Math.round(Math.cos(a) * rr), py0 = Math.round(Math.sin(a) * rr);
+      ctx.fillRect(px0 - (thick >> 1), py0 - (thick >> 1), thick, thick);
+    }
+  }
   if (s.arc >= 6.2) {
     ctx.rotate(s.ang + prog * 1.4);
-    ctx.strokeStyle = Art.rgba(s.color, alpha * 0.85); ctx.lineWidth = 9 * (1 - prog * 0.4); ctx.lineCap = 'butt';
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 1.5); ctx.stroke();
-    ctx.strokeStyle = Art.rgba(s.accent, alpha); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0.1, Math.PI * 1.3); ctx.stroke();
+    pixelArc(r * 0.78, 0, Math.PI * 1.45, Math.max(2, Math.round(5 * (1 - prog * 0.4))), Art.rgba(s.color, alpha * 0.5));
+    pixelArc(r * 0.86, 0.05, Math.PI * 1.5, Math.max(2, Math.round(7 * (1 - prog * 0.5))), Art.rgba(s.color, alpha * 0.9));
+    pixelArc(r * 0.97, 0.1, Math.PI * 1.35, 2, Art.rgba(s.accent, alpha));
   } else if (s.arc <= 0.95) {
     ctx.rotate(s.ang);
     var len = r * (0.5 + 0.5 * prog);
-    ctx.fillStyle = Art.rgba(s.color, alpha * 0.75);
-    ctx.beginPath(); ctx.moveTo(len * 0.25, 0); ctx.lineTo(len, -7 * (1 - prog * 0.5)); ctx.lineTo(len * 1.04, 0); ctx.lineTo(len, 7 * (1 - prog * 0.5)); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = Art.rgba(s.accent, alpha); ctx.lineWidth = 3; ctx.lineCap = 'butt';
-    ctx.beginPath(); ctx.moveTo(len * 0.3, 0); ctx.lineTo(len * 1.02, 0); ctx.stroke();
-    ctx.fillStyle = Art.rgba(s.accent, alpha * 0.9); ctx.fillRect(Math.round(len) - 2, -2, 4, 4);
+    pixelArc(len * 0.52, -0.085, 0.085, 2, Art.rgba(s.color, alpha * 0.55));
+    pixelArc(len * 0.8, -0.06, 0.06, 2, Art.rgba(s.color, alpha * 0.85));
+    pixelArc(len, -0.028, 0.028, 3, Art.rgba(s.accent, alpha));
+    pixelArc(len * 0.9, -0.15, -0.05, 2, Art.rgba(s.color, alpha * 0.7));
+    pixelArc(len * 0.9, 0.05, 0.15, 2, Art.rgba(s.color, alpha * 0.7));
+    ctx.fillStyle = Art.rgba(s.accent, alpha * 0.95); ctx.fillRect(Math.round(len) - 2, -2, 4, 4);
   } else {
     var a0 = s.ang - half, a1 = s.ang + half;
     var sweep = a0 + (a1 - a0) * Math.min(1, prog * 1.25);
     ctx.fillStyle = Art.rgba(s.color, alpha * 0.55);
     ctx.beginPath(); ctx.arc(0, 0, r, a0, sweep, false); ctx.arc(0, 0, r * 0.52, sweep, a0, true); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = Art.rgba(s.accent, alpha); ctx.lineWidth = 3 + (s.heavy ? 2 : 0); ctx.lineCap = 'butt';
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.94, a0, sweep, false); ctx.stroke();
-    if (s.heavy) { ctx.strokeStyle = Art.rgba(s.accent, alpha * 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 0.78, a0 + 0.1, sweep, false); ctx.stroke(); }
+    // 내부 궤적: 픽셀 블록 호
+    pixelArc(r * 0.62, a0, sweep, 2, Art.rgba(s.color, alpha * 0.75), true);
+    pixelArc(r * 0.78, a0, sweep, Math.max(2, Math.round(4 * (1 - prog * 0.4))), Art.rgba(s.color, alpha * 0.9));
+    pixelArc(r * 0.95, a0, sweep, s.heavy ? 4 : 3, Art.rgba(s.accent, alpha));
+    if (s.heavy) {
+      pixelArc(r * 0.85, a0 + 0.08, sweep, 2, Art.rgba(s.accent, alpha * 0.7));
+      pixelArc(r * 1.04, sweep - 0.22, sweep, 3, Art.rgba('#ffffff', alpha * 0.8));
+    }
+    // 잔류 스파크
+    ctx.fillStyle = Art.rgba(s.accent, alpha * 0.8);
+    for (var sp = 0; sp < 4; sp++) {
+      var sa = sweep - sp * 0.09, sr = r * (0.9 + (sp % 2) * 0.08);
+      ctx.fillRect(Math.round(Math.cos(sa) * sr), Math.round(Math.sin(sa) * sr), 2, 2);
+    }
   }
   ctx.restore();
 }
@@ -228,6 +252,14 @@ function drawEnemyBullet(ctx, b) {
 }
 function drawFriendlyBullet(ctx, b) {
   var lx = WX(b.x), ly = WX(b.y);
+  if (b.kind === 'ally') {
+    // 동료 탄 — 색 orb + 잔광
+    var ar = Math.max(2, Math.round((b.r || 8) * RPS * 0.8));
+    ctx.fillStyle = Art.rgba(b.color || '#9fe6ff', 0.25); ctx.fillRect(lx - ar - 2, ly - ar - 2, (ar + 2) * 2, (ar + 2) * 2);
+    Art.pxOrb(ctx, lx, ly, ar, b.color || '#9fe6ff', '#241b32');
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(lx - 1, ly - 1, 2, 2);
+    return;
+  }
   var sp = Art.fbSprite(b.kind === 'wind' ? 'wind' : (b.kind === 'talisman' ? 'talisman' : 'reflect'));
   var sc = b.kind === 'wind' ? 2 : 2;
   var w = sp.width * sc, h = sp.height * sc;
@@ -373,6 +405,14 @@ function render() {
   for (var ei = 0; ei < G.enemies.length; ei++) if (!G.enemies[ei].dead) actors.push({ y: G.enemies[ei].y, type: 'enemy', o: G.enemies[ei] });
   for (var ec = 0; ec < G.phantoms.length; ec++) if (!G.phantoms[ec].dead) actors.push({ y: G.phantoms[ec].y, type: 'phantom', o: G.phantoms[ec] });
   if (G.boss && !G.boss.dead) actors.push({ y: G.boss.y, type: 'boss', o: G.boss });
+  if (G.companions && G.companions.length) {
+    for (var cpi = 0; cpi < G.companions.length; cpi++) {
+      var cp = G.companions[cpi];
+      if (!cp.active) continue;
+      if (cp.x < cam.x - 60 || cp.x > cam.x + vw / RPS + 60 || cp.y < cam.y - 80 || cp.y > cam.y + vh / RPS + 60) continue;
+      actors.push({ y: cp.y, type: 'comp', o: cp });
+    }
+  }
   actors.push({ y: G.player.y, type: 'player', o: G.player });
   actors.sort(function (p, q) { return p.y - q.y; });
 
@@ -404,6 +444,11 @@ function render() {
         var bw2 = 20, bx2 = WX(o.x) - (bw2 >> 1), by2 = WX(o.y) - Math.round(o.r * RPS) * 2 - 8;
         ctx.fillStyle = 'rgba(24,18,44,0.75)'; ctx.fillRect(bx2 - 1, by2 - 1, bw2 + 2, 4);
         ctx.fillStyle = '#ff7a7a'; ctx.fillRect(bx2, by2, Math.round(bw2 * Math.max(0, o.hp / o.maxHp)), 2);
+        // 포획 가능 표식 (체력 70% 이하)
+        if (!o.dummy && o.hp / o.maxHp <= 0.7) {
+          var pulse2 = 0.6 + Math.sin(t * 6 + o.seed * 5) * 0.35;
+          Art.pxRing(ctx, bx2 + (bw2 >> 1), by2 - 6, 4 + (Math.floor(t * 4) % 2), 'rgba(127,232,255,' + pulse2.toFixed(2) + ')', 1);
+        }
       }
     } else if (ac.type === 'phantom') {
       Art.drawPhantom(ctx, o, t);
@@ -413,6 +458,8 @@ function render() {
         ctx.fillStyle = '#b9a4ff'; ctx.fillRect(ex2, ey2, Math.round(ew * Math.max(0, o.hp / o.maxHp)), 2);
       }
       pixText(ctx, o.name, WX(o.x), ey2 - 3, 'rgba(255,255,255,0.9)', 7, 'center');
+    } else if (ac.type === 'comp') {
+      Art.drawCompanion(ctx, o, t);
     } else if (ac.type === 'boss') {
       // 보스 오라 (픽셀 링)
       Art.pxRing(ctx, WX(o.x), WX(o.y) + 2, Math.round(o.r * RPS * 1.5 + Math.sin(t * 4) * 2), Art.rgba(era.boss.accent, 0.55), 2, undefined, undefined, 1);

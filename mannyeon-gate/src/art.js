@@ -362,6 +362,46 @@ var Art = (function () {
       pRing(c, ap.x * PS, ap.y * PS + 3, 22, 12, rgba(era.theme.accent, 0.8));
     }
 
+    // 바닥 장식 데칼 (시대별 디테일 — 풀숲·조약돌·꽃·균열·낙엽)
+    var decalN = 260;
+    for (var di = 0; di < decalN; di++) {
+      var ddx = Math.floor(hash(di, 31, seed + 17) * CW), ddy = Math.floor(hash(di, 37, seed + 19) * CH);
+      if (ddx < 12 || ddy < 12 || ddx > CW - 14 || ddy > CH - 14) continue;
+      if (inWater(world, ddx / PS, ddy / PS, 6)) continue;
+      var dv = hash(di, 41, seed + 23);
+      if (era.id === 0) {
+        if (dv < 0.34) { px(c, ddx, ddy, 1, 3, '#c9b56c'); px(c, ddx - 1, ddy + 1, 1, 2, '#d8c67c'); px(c, ddx + 1, ddy + 1, 1, 2, '#d8c67c'); }
+        else if (dv < 0.62) { px(c, ddx, ddy, 3, 1, '#bfe0ee'); px(c, ddx + 1, ddy - 1, 1, 1, '#ffffff'); px(c, ddx + 1, ddy + 1, 1, 1, '#a7cfdb'); }
+        else if (dv < 0.82) { px(c, ddx, ddy, 2, 2, '#a7cfdb'); px(c, ddx, ddy, 1, 1, '#e8f7fc'); }
+        else { px(c, ddx, ddy, 1, 1, '#ffffff'); px(c, ddx + 2, ddy + 1, 1, 1, '#ffffff'); }
+      } else if (era.id === 1) {
+        if (dv < 0.42) { px(c, ddx, ddy + 1, 1, 3, '#4f9a55'); px(c, ddx - 1, ddy, 1, 1, dv < 0.2 ? '#fff3a0' : '#ffd6e6'); px(c, ddx + 1, ddy, 1, 1, dv < 0.3 ? '#ffffff' : '#ffe28a'); px(c, ddx, ddy - 1, 1, 1, '#fff3a0'); }
+        else if (dv < 0.7) { px(c, ddx, ddy, 1, 2, '#6fae89'); px(c, ddx + 2, ddy + 1, 1, 2, '#6fae89'); px(c, ddx + 1, ddy - 1, 1, 1, '#a8d8b0'); }
+        else if (dv < 0.86) { px(c, ddx, ddy, 3, 1, '#c9a25c'); px(c, ddx + 1, ddy, 1, 1, '#f2d6a2'); }
+        else { px(c, ddx, ddy, 2, 2, '#7fc296'); px(c, ddx, ddy, 1, 1, '#a9dcb6'); }
+      } else if (era.id === 2) {
+        if (dv < 0.4) { px(c, ddx, ddy, 4, 1, '#9aa0cf'); px(c, ddx + 1, ddy + 1, 2, 1, '#b2b6dc'); }
+        else if (dv < 0.7) { px(c, ddx, ddy, 3, 2, '#7fbfae'); px(c, ddx, ddy, 1, 1, '#a5d8ca'); px(c, ddx + 2, ddy + 1, 1, 1, '#6aa898'); }
+        else if (dv < 0.88) { px(c, ddx, ddy, 2, 1, '#e58c7c'); px(c, ddx + 1, ddy + 1, 1, 1, '#f4b0a4'); }
+        else { px(c, ddx, ddy, 1, 3, '#ece8fb'); }
+      } else if (era.id === 3) {
+        if (dv < 0.38) { px(c, ddx, ddy, 3, 1, '#e8b53c'); px(c, ddx + 1, ddy + 1, 1, 1, '#ffd166'); px(c, ddx, ddy, 1, 1, '#c9932c'); }
+        else if (dv < 0.66) { px(c, ddx, ddy + 1, 1, 3, '#7f9a5c'); px(c, ddx - 1, ddy + 2, 1, 1, '#a8bf6e'); px(c, ddx + 1, ddy + 1, 1, 2, '#6a8a4c'); }
+        else if (dv < 0.86) { px(c, ddx, ddy, 2, 2, '#a88a56'); px(c, ddx, ddy, 1, 1, '#d8b67a'); }
+        else { px(c, ddx, ddy, 3, 1, '#fff3d6'); }
+      } else if (era.id === 4) {
+        if (dv < 0.36) { px(c, ddx, ddy, 4, 2, '#a8654a'); px(c, ddx + 1, ddy, 2, 1, '#c9835c'); }
+        else if (dv < 0.66) { px(c, ddx, ddy, 1, 3, '#8f9a6a'); px(c, ddx - 1, ddy + 1, 1, 2, '#b0b884'); px(c, ddx + 1, ddy + 1, 1, 2, '#6f7a52'); }
+        else if (dv < 0.86) { px(c, ddx, ddy, 2, 2, '#9d7c5c'); px(c, ddx, ddy, 1, 1, '#c9a680'); }
+        else { px(c, ddx, ddy, 1, 1, '#ffd166'); px(c, ddx + 2, ddy, 1, 1, '#ffb347'); }
+      } else {
+        if (dv < 0.36) { px(c, ddx, ddy + 1, 1, 3, '#7fcf94'); px(c, ddx - 1, ddy, 1, 1, '#a6e0b4'); px(c, ddx + 1, ddy + 1, 1, 2, '#5fb07a'); }
+        else if (dv < 0.66) { px(c, ddx, ddy, 2, 2, '#fffaf0'); px(c, ddx, ddy, 1, 1, dv < 0.5 ? '#ffd166' : '#ff9f9f'); }
+        else if (dv < 0.86) { px(c, ddx, ddy, 3, 1, '#d8cebb'); px(c, ddx + 1, ddy + 1, 1, 1, '#f6f0e4'); }
+        else { px(c, ddx, ddy, 1, 1, '#6fd3e0'); px(c, ddx + 1, ddy + 1, 1, 1, '#b8f0fa'); }
+      }
+    }
+
     // 세계 경계 띠 (짙은 흙빛)
     var bw = 10, bcol = rgba(era.theme.pathEdge, 0.55);
     for (var b = 0; b < bw; b++) {
@@ -680,17 +720,29 @@ var Art = (function () {
       px(x, 22, 54, 8, 4, '#e2503f'); px(x, 66, 54, 8, 4, '#e2503f'); px(x, 24, 58, 3, 8, '#e2503f'); px(x, 69, 58, 3, 8, '#e2503f');
       px(x, 30, 46, 36, 4, '#c9a25c'); px(x, 30, 46, 36, 1, '#f2d79a');
       if (open) { light(); } else { doorLeaves('#8a6a45'); px(x, 42, 62, 12, 14, '#ffd166'); px(x, 44, 64, 8, 10, '#fff3c4'); px(x, 45, 67, 6, 1, '#8a6a45'); px(x, 45, 70, 6, 1, '#8a6a45'); }
-    } else if (eraId === 2) { // 기와 홍살문
-      px(x, 12, 44, 12, 62, '#c9564a'); px(x, 12, 44, 3, 62, '#e07a6a'); px(x, 72, 44, 12, 62, '#c9564a'); px(x, 75, 44, 3, 62, '#e07a6a');
-      px(x, 8, 100, 20, 6, '#6c6f8f'); px(x, 68, 100, 20, 6, '#6c6f8f');
-      px(x, 4, 34, 88, 7, '#c9564a'); px(x, 4, 34, 88, 2, '#e88c7c'); px(x, 8, 46, 80, 5, '#a3443a');
-      // 지붕 기와
-      for (var r = 0; r < 16; r++) { var w = 24 + r * 2.4; px(x, 48 - w, 18 + r, w * 2, 1, r % 4 === 0 ? '#5a5fa8' : '#434a86'); if (r > 11) { px(x, 48 - w - 3, 18 + r - 2, 3, 3, '#434a86'); px(x, 45 + w, 18 + r - 2, 3, 3, '#434a86'); } }
-      px(x, 34, 16, 28, 3, '#d8d6f2');
-      // 홍살 (붉은 창살)
-      px(x, 28, 52, 4, 48, '#e2503f'); px(x, 64, 52, 4, 48, '#e2503f');
-      for (var s = 0; s < 3; s++) { px(x, 36 + s * 8, 60, 4, 40, '#e2503f'); px(x, 36 + s * 8, 60, 1, 40, '#ff8a7a'); }
-      if (open) { light(); } else { doorLeaves('#e8dcc4'); px(x, 42, 70, 12, 12, '#ffd166'); px(x, 44, 72, 8, 8, '#fff3c4'); }
+    } else if (eraId === 2) { // 기와 홍살문 — 한국 전통 홍살문(일주문형 기와지붕 + 곧은 수직 붉은살 + 부적문)
+      // 높은 두 기둥과 돌 기단
+      px(x, 12, 44, 12, 62, '#c9564a'); px(x, 12, 44, 3, 62, '#e07a6a'); px(x, 18, 44, 2, 62, '#a3443a');
+      px(x, 72, 44, 12, 62, '#c9564a'); px(x, 75, 44, 3, 62, '#e07a6a'); px(x, 72, 44, 2, 62, '#a3443a');
+      px(x, 8, 100, 20, 6, '#6c6f8f'); px(x, 8, 100, 20, 1, '#9aa0cf'); px(x, 68, 100, 20, 6, '#6c6f8f'); px(x, 68, 100, 20, 1, '#9aa0cf');
+      // 기와 팔작지붕 (한국 처마 — 끝이 하늘로 살짝 들린다)
+      for (var r = 0; r < 14; r++) { var w = 26 + r * 2.4; px(x, 48 - w, 18 + r, w * 2, 1, r % 4 === 0 ? '#5a5fa8' : '#434a86'); if (r > 9) { px(x, 48 - w - 3, 18 + r - 2, 3, 3, '#434a86'); px(x, 45 + w, 18 + r - 2, 3, 3, '#434a86'); } }
+      px(x, 34, 16, 28, 3, '#d8d6f2'); px(x, 30, 14, 6, 2, '#c7cae0'); px(x, 60, 14, 6, 2, '#c7cae0');
+      // 단청 처마 띠
+      px(x, 6, 31, 84, 4, '#2f8f88'); px(x, 8, 32, 80, 1, '#7fd6c8'); px(x, 10, 34, 6, 1, '#ffd166'); px(x, 22, 34, 6, 1, '#e58c7c'); px(x, 34, 34, 6, 1, '#ffd166'); px(x, 58, 34, 6, 1, '#ffd166'); px(x, 70, 34, 6, 1, '#e58c7c'); px(x, 82, 34, 6, 1, '#ffd166');
+      // 붉은 창살 — 토리이처럼 휘어진 이중 가로대가 아니라 곧은 수직 홍살만
+      px(x, 14, 38, 68, 3, '#c9564a'); px(x, 14, 38, 68, 1, '#e88c7c');
+      var bars = [24, 32, 40, 48, 56, 64, 72];
+      for (var b = 0; b < bars.length; b++) {
+        if (bars[b] === 40 || bars[b] === 48 || bars[b] === 56) continue; // 가운데는 문틀
+        px(x, bars[b], 41, 3, 58, '#e2503f'); px(x, bars[b], 41, 1, 58, '#ff8a7a'); px(x, bars[b], 41, 1, 1, '#ffd166');
+      }
+      // 부적문 틀 (직사각형 목문 + 먹줄)
+      px(x, 39, 44, 21, 56, '#8a2f2f'); px(x, 40, 46, 19, 52, '#e8dcc4'); px(x, 40, 46, 19, 2, '#c9b48a'); px(x, 49, 46, 2, 52, '#a3443a');
+      px(x, 43, 52, 5, 12, '#ffe08a'); px(x, 44, 54, 3, 2, '#c0392b'); px(x, 45, 56, 1, 6, '#c0392b'); px(x, 52, 52, 5, 12, '#ffe08a'); px(x, 53, 54, 3, 2, '#c0392b'); px(x, 54, 56, 1, 6, '#c0392b');
+      // 양쪽 기둥의 부적과 등불
+      px(x, 12, 56, 12, 3, '#ffd166'); px(x, 16, 62, 4, 8, '#ffe9a8'); px(x, 17, 64, 2, 4, '#fffbe6'); px(x, 72, 56, 12, 3, '#ffd166'); px(x, 76, 62, 4, 8, '#ffe9a8'); px(x, 77, 64, 2, 4, '#fffbe6');
+      if (open) { light(); } else { doorLeaves('#e8dcc4'); px(x, 44, 76, 11, 11, '#ffd166'); px(x, 46, 78, 7, 7, '#fff3c4'); }
     } else if (eraId === 3) { // 먹빛 부적문
       px(x, 10, 42, 16, 64, '#3a3344'); px(x, 10, 42, 4, 64, '#5b4a6b'); px(x, 70, 42, 16, 64, '#3a3344'); px(x, 72, 42, 4, 64, '#5b4a6b');
       px(x, 6, 102, 24, 5, '#a5673f'); px(x, 66, 102, 24, 5, '#a5673f');
@@ -888,6 +940,7 @@ var Art = (function () {
     else if (name === 'wind') rows = ['..kkk...', '.kccck..', 'kc..cck.', 'k..k..k.', '...kkk..', '..k.....', '.kkkkk..', '.....k..', '..kkk...'];
     else if (name === 'seal') rows = ['..kkkk..', '.kyyyyk.', 'kyrrrryk', 'kyryrryk', 'kyrryryk', 'kyryrryk', 'kyrrrryk', '.kyyyyk.', '..kkkk..'];
     else if (name === 'heart') rows = ['.kk.kk.', 'krrkrrk', 'krWrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'];
+    else if (name === 'capture') rows = ['...kk...', '..kcck..', '.kcwwck.', 'kcwkkwck', 'kcwkkwck', '.kcwwck.', '..kcck..', '...kk...'];
     else if (name === 'star') rows = ['...k...', '..kyk..', '.kyyyk.', 'kyyWyyk', '.kyyyk.', '..kyk..', '...k...'];
     else if (name === 'sealbig') rows = [
       '....kkkkkkkk....',
@@ -912,7 +965,7 @@ var Art = (function () {
       '....kkkkkkkk....'
     ];
     else rows = ['kkkk', 'kyyk', 'kyyk', 'kkkk'];
-    var c = mkSprite(rows, pal || (name === 'sealbig' || name === 'seal' ? { y: '#ffe08a', Y: '#c98a2e', r: '#c0392b', R: '#e2503f' } : null));
+    var c = mkSprite(rows, pal || (name === 'sealbig' || name === 'seal' ? { y: '#ffe08a', Y: '#c98a2e', r: '#c0392b', R: '#e2503f' } : (name === 'capture' ? { c: '#7fe8ff', w: '#e8fcff', k: INK } : null)));
     _prop[key] = c; return c;
   }
 
